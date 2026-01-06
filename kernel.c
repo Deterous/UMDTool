@@ -1,0 +1,1211 @@
+/*
+ *  UMDTool
+ *  Copyright (C) 2025, Freakler
+ *  
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *  
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *  
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+ 
+#include <pspsysmem_kernel.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+
+#include "lib/libpspexploit.h"
+
+//#define DEBUG
+
+enum { // redundant (in main.h)
+   NOTRUN,
+   START,
+   PATCH,
+   UNPATCH,
+   INPROGRESS,
+   ABORT,
+   ERROR,
+   DONE
+}; 
+
+enum { 
+   FALSE,
+   TRUE
+}; 
+
+extern char app_path[];
+extern int flag_init, flag_getinfo, flag_validate, flag_content, flag_read_pvd, flag_read_spk, flag_dump_pvd, flag_dump_umd, flag_read_pfi, flag_dump_pfi, flag_read_mki, flag_dump_mki, flag_sfo, flag_reset, flag_exit, flag_patch_spock9;
+#ifdef DEBUG
+extern char debugbuffer1[];
+extern char debugbuffer2[];
+extern char debugbuffer3[];
+#endif
+
+#define _ES32(val) \
+   ((u32)(((((u32)val) & 0xff000000) >> 24) | \
+          ((((u32)val) & 0x00ff0000) >> 8 ) | \
+          ((((u32)val) & 0x0000ff00) << 8 ) | \
+          ((((u32)val) & 0x000000ff) << 24)))
+         
+typedef struct {
+   unsigned char peripheral_device_type;
+   unsigned char removable;
+   unsigned char standard_ver;
+   unsigned char atapi_response;
+   unsigned int additional;
+   char vendor_id[8];    // VendorId (eg "SCEI")
+   char product_id[16];  // ProductId (eg "UMD ROM DRIVE")
+   char product_rev[4];  // ProductRevisionLevel
+   char sony_spec[0x14]; // VendorSpecific (eg "1.240ANov10 ,2006")
+} ATAPI_INQURIY;
+
+typedef struct SceUmdDiscInfo {
+   unsigned int uiSize;
+   unsigned int uiMediaType;
+   unsigned int uiRegionId;
+} SceUmdDiscInfo;
+
+typedef struct AtaParams {
+   u32 lba;    // LOGICAL BLOCK ADDRESS (little endian)
+   u32 unk;
+   u16 len;    // TRANSFER LENGTH (little endian)
+   u8  rdfroo; // RDPROTECT DPO FUA RARC Obsolete Obsolete
+   u8  control;
+} AtaParams;
+  
+/** Variables used in main.c (everything with "k_" prefix) **/ 
+
+int GAME = FALSE, VIDEO = FALSE, AUDIO = FALSE, UPDATE = FALSE;
+
+SceUmdDiscInfo k_discInfo = { 8, 0, 0 };
+unsigned char k_DKI[512] = "";
+unsigned char k_MKI[0x4000] = "";
+unsigned char k_PFI[2064] = "";
+unsigned char k_spk1[0x20] = "";
+unsigned char k_spk4[0x10] = "";
+unsigned char k_spk5[0x10] = "";
+unsigned char k_targetpath[256] = "ms0:/ISO/";
+unsigned char k_targetname[256] = "UMD9660";
+unsigned char k_target[256] = "";
+unsigned char k_temptarget[256] = "";
+
+int k_error = -1;
+int k_model = -1;
+int k_region_psp = -1;
+int k_region = -1;
+int k_media = -1;
+int k_tachyon = -1;
+int k_baryon = -1;
+int k_revid = -1;
+int k_devstat = -1;
+int k_mgrhwver = -1;
+int k_sectors = -1;
+int k_first_lba = -1;
+int k_layer0 = -1;
+int k_layer1 = -1;
+int k_media_format_version = -1;
+int k_sectors_vol0 = -1;
+int k_sectors_vol1 = -1;
+int k_sectors_dumped = 0;
+int k_test = -1;
+
+char k_spock[4] = "", k_lpnver[16] = "", k_umdfw[32] = "", k_umdpid[32] = "", k_umdvid[32] = "";
+
+unsigned char k_pvd[2048] = {0};
+unsigned char k_pvd_date[16] = {0}; 
+unsigned char k_pvd_datetime[32] = {0}; 
+unsigned char k_pvd_titleid[32] = {0}; 
+unsigned char k_pvd_key[32] = {0};
+unsigned char k_pvd_cat[16] = {0};
+         
+unsigned char pvd_VolumeCreationDateTime[17] = {0};
+unsigned char pvd_ApplicationUsed[512] = {0};
+
+unsigned char xfer0[0x800] __attribute__ ((aligned(64)));
+unsigned char xfer1[0x2000] __attribute__ ((aligned(64)));
+unsigned char xfer2[0x800] __attribute__ ((aligned(64)));
+
+
+/** Function defines **/ 
+
+static KernelFunctions _ktbl; KernelFunctions*k_tbl = &_ktbl;
+
+int   (*_sceKernelDelayThread)(int) = NULL;
+int   (*_sceKernelExitDeleteThread)(int) = NULL;
+int   (*_sceKernelGetModel)(void) = NULL;
+int   (*_sceSysconGetBaryonVersion)(int*) = NULL;
+int   (*_sceSysregGetTachyonVersion)(void) = NULL;
+int   (*_sceIdStorageLookup)(int, int, void*, int) = NULL;
+int   (*_sceSysregAtaBusClockEnable)(void) = NULL;
+void* (*_sceUmdManGetUmdDrive)(int) = NULL;
+int   (*_sceUmdExecInquiryCmd)(void*, int*, int*) = NULL;
+void  (*_sceAtaDriveReset)(void) = NULL;
+int   (*_sceUmdExecReadMKICmd)(void*, void*, unsigned int, void*) = NULL;
+int   (*_sceUmdManGetIntrStateFlag)(void) = NULL;
+void* (*_sceUmdManSPKGetMKI)(void) = NULL;
+int   (*_sceUmdManGetDiscInfo)(void*) = NULL;
+int   (*_sceUmdManGetDiscInfo4VSH)(void*) = NULL;
+int   (*_sceUmdManActivate)(void) = NULL;
+void  (*_sceKernelDcacheInvalidateRange)(const void*, unsigned int) = NULL;
+int   (*_sceUmdExecReadUMDStructureCmd)(void*, void*, void*) = NULL;
+int   (*_sceUmdExecReadDiscInfoCmd)(void*, unsigned short, void*) = NULL;
+int   (*_sceUmdExecRead10Cmd)(void*, void*, void*, void*, void*, void*, void*) = NULL;
+void* (*_sceUmdManGetUmdDiscInfo)(void) = NULL;
+int   (*_sceUmdExecReadCapacityCmd)(int, void*, int, void*) = NULL;
+int   (*_sceUmdManInit)(int) = NULL;
+int   (*_sceUmdManSetEnableReadAhead)(int) = NULL;
+int   (*_sceUmdManSPKStartStep1)(void) = NULL;
+int   (*_sceUmdManSPKStartStep2)(void) = NULL;
+int   (*_sceUmdManSPKStartStep3)(void) = NULL;
+int   (*_sceUmdManSPKStartStep5)(void) = NULL;
+int   (*_sceUmdManSPKRestart)(int) = NULL;
+int   (*_sceUmdManEntry)(void) = NULL;
+void  (*_sceUmdManUMDTaskHandler)(int) = NULL;
+int   (*_sceUmdManGetErrorStatus)(void) = NULL;
+int   (*_sceUmdManTaskEnqueue)(int, int) = NULL;
+int   (*_sceUmdManLeptonReset)(void) = NULL;
+void* (*_get_spock1_inbuf)(void) = NULL;
+void* (*_get_spock1_outbuf)(void) = NULL;
+void* (*_get_spock4_outbuf)(void) = NULL;
+void* (*_get_spock5_outbuf)(void) = NULL;
+int   (*_get_first_lba_of_volume)(void) = NULL;
+int   (*_sceUmdManGetFmtVersion)(void) = NULL;
+int   (*_sceKernelApplicationType)(void) = NULL;
+int     (*_sceIdStorageReadLeaf)(u16, u8*);
+int   (*_vshChkregCheckRegion)(int a1, int a2) = NULL;
+int   (*_sceUmdManValidateUmd)(void*, void*) = NULL;
+void* (*_sceUmdManLPNGetVersion)(void) = NULL;
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/** Helper Functions **/
+
+int removePath(const char *path) { // thx Flow
+   SceUID dfd = sceIoDopen(path);
+   if (dfd >= 0) {
+      int res = 0;
+
+      do {
+         SceIoDirent dir;
+         memset(&dir, 0, sizeof(SceIoDirent));
+
+         res = sceIoDread(dfd, &dir);
+         if (res > 0) {
+            if (dir.d_name[0] != '.') {
+               char new_path[128];
+               sprintf(new_path, "%s/%s", path, dir.d_name);
+               removePath(new_path);
+            }
+         }
+      } while (res > 0);
+
+      sceIoDclose(dfd);
+
+      sceIoRmdir(path);
+   } else {
+      sceIoRemove(path);
+   }
+
+   return 0;
+}
+   
+int getData(int lba, int size, char *retbuf) { // max of 4 Sectors like this (enough for PVD though)
+   int ret = -1;
+
+   _sceSysregAtaBusClockEnable(); // init spock
+   _sceAtaDriveReset(); // reset
+   
+   *(unsigned int*)0xBDF00028 |= 0xF0013;
+   
+   AtaParams ata_params;
+   memset(&ata_params, 0, sizeof(AtaParams));
+   ata_params.lba = _get_first_lba_of_volume() + lba; // * 0x800 = 0x8000 PVD area
+   ata_params.len = 4;
+      
+   memset(xfer1, 0, 0x2000);
+   sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+   
+   ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
+   if(ret) { // error
+      k_error = ret;
+      return ret;
+   }
+
+   memcpy(retbuf, xfer1, size);
+   return 0;
+}
+
+int extractFile(unsigned char *src, unsigned char *dest) {
+   
+   #ifdef DEBUG
+   //sprintf(debugbuffer1, "%s", src); 
+   #endif
+   
+   unsigned char isopath[256] = "";
+   strcpy(isopath, src); // copying because strtok does operations directly on the string!!!
+      
+   int ret;   
+   
+   unsigned char mybuffer[2048] = "";
+   unsigned char identifier[64] = "";
+   
+   //memset(mybuffer, 0, 2048);
+   //sceKernelDcacheWritebackInvalidateRange(mybuffer, 2048);
+   
+   ret = getData(0x10, 0x800, mybuffer);
+   if( ret < 0 ) return ret;
+   if( mybuffer[0] != 0x1 || mybuffer[1] != 'C' || mybuffer[2] != 'D' ) return -1; // no valid PVD found
+   
+   int RootDirRecordLba = *(unsigned short*)&mybuffer[0x9E]; // correct ?
+   #ifdef DEBUG
+   //sprintf(debugbuffer1, "RootDirRecordLba %d", RootDirRecordLba); 
+   #endif
+   
+   u32 LOCATION = RootDirRecordLba; // start from root
+   u32 DATA_LEN = 0;
+   
+   /// loop path
+   char *token = strtok(isopath, "/");
+   while( token != NULL ) {
+      
+      //memset(mybuffer, 0, 2048);
+      //sceKernelDcacheWritebackInvalidateRange(mybuffer, 2048);
+      #ifdef DEBUG
+      //sprintf(debugbuffer1, "token is '%s'", token); 
+      //sceKernelDelayThread(4*1000*1000);
+      #endif
+      
+      int offset = 0;
+      DATA_LEN = 0;
+      ret = getData(LOCATION, 0x800, mybuffer);
+      if( ret < 0 ) return ret;
+      
+      while( mybuffer[offset] > 0) { /// loop entries in Directory Entry
+      
+         u8 LEN_DR = mybuffer[offset]; // Length of the directory entry
+         #ifdef DEBUG
+         //sprintf(debugbuffer1, "LEN_DR %d 0x%02X", LEN_DR, LEN_DR); 
+         #endif
+         
+         u8 LEN_FI = mybuffer[offset+32]; // Length of the file identifier
+         #ifdef DEBUG
+         //sprintf(debugbuffer2, "LEN_FI %d 0x%02X", LEN_FI, LEN_FI); 
+         #endif
+   
+         memset(identifier, 0, sizeof(identifier)); // clear
+         strncpy(identifier, &mybuffer[offset+33], LEN_FI);
+         
+         #ifdef DEBUG
+         //sprintf(debugbuffer1, "compare '%s' '%s'", identifier, token); 
+         //sceKernelDelayThread(1*1000*1000);
+         #endif
+         
+         if( strcmp(token, identifier) == 0 ) {
+            LOCATION = mybuffer[offset+2] + (mybuffer[offset+3] << 8) + (mybuffer[offset+4] << 16) + (mybuffer[offset+5] << 24);     // reading integer (because alignment)
+            DATA_LEN = mybuffer[offset+10] + (mybuffer[offset+11] << 8) + (mybuffer[offset+12] << 16) + (mybuffer[offset+13] << 24);  //(unsigned int*)&mybuffer[offset+10];
+            #ifdef DEBUG
+            //sprintf(debugbuffer2, "0x%X 0x%X 0x%X 0x%X", mybuffer[offset+10], mybuffer[offset+11], mybuffer[offset+12], mybuffer[offset+13]); 
+            #endif
+            break;
+         }
+         
+         offset += LEN_DR;
+      }
+      
+      token = strtok(NULL, "/"); // next
+   }
+   
+   if( DATA_LEN == 0 ) // not found in last entry basically
+      return -1;
+   
+   #ifdef DEBUG
+   //sprintf(debugbuffer2, "LOCATION %d DATA_LEN %d", LOCATION, DATA_LEN); // where to find the file data
+   #endif
+   
+   AtaParams ata_params;
+   memset(&ata_params, 0, sizeof(AtaParams));
+   ata_params.len = 4;
+   
+   
+   SceUID fd = k_tbl->KernelIOOpen(dest, PSP_O_CREAT | PSP_O_WRONLY | PSP_O_TRUNC, 0777); // todo name
+   if (fd < 0) {
+      k_error = fd;
+      #ifdef DEBUG
+      sprintf(debugbuffer3, "ERROR 0x%08X", fd); 
+      #endif
+      return fd;
+   }   
+
+      
+   u32 lba = _get_first_lba_of_volume() + LOCATION; // * 0x800 = 0x8000 PVD area;
+   int i = 0;
+
+   #ifdef DEBUG
+   //sprintf(debugbuffer3, "lba = %d 0x%X", lba, lba); 
+   #endif
+   
+   for (i = DATA_LEN; i > 0; i -= 0x2000, lba+=4) {
+      ata_params.lba = lba;
+      
+      #ifdef DEBUG
+      //sprintf(debugbuffer3, "i = 0x%08x", i); 
+      //_sceKernelDelayThread(100000);
+      #endif
+      
+      memset(xfer1, 0, 0x2000);
+      sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+   
+      ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
+      if(ret){ // error - retry
+         #ifdef DEBUG
+         sprintf(debugbuffer3, "_sceUmdExecRead10Cmd = 0x%08x", ret);
+         #endif
+         _sceKernelDelayThread(10000);
+         
+         ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
+         if(ret) { // error still - abort
+            #ifdef DEBUG
+            sprintf(debugbuffer3, "_sceUmdExecRead10Cmd (retry) = 0x%08x", ret); 
+            #endif
+            k_tbl->KernelIOClose(fd);
+            k_error = ret;
+            return ret;
+         }
+      } 
+      
+      if( i / 0x2000 < 1 )
+         k_tbl->KernelIOWrite(fd, &xfer1, i % 0x2000); // write rest
+      else 
+         k_tbl->KernelIOWrite(fd, &xfer1, 0x2000); // write full 4 Sectors
+   }
+   
+   k_tbl->KernelIOClose(fd);
+   return 0;
+}
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/** Operations **/
+
+void GetDiscInfo() {
+   flag_getinfo = INPROGRESS;
+  
+   int ret; 
+  
+   /// disc info
+   ret = _sceUmdManGetDiscInfo4VSH(&k_discInfo); // beware - the info from previous UMD is cached somewhere!
+   if( ret != 0 ) { // Error
+      #ifdef DEBUG
+      sprintf(debugbuffer2, "ERR sceUmdManGetDiscInfo4VSH 0x%08X", ret); 
+      #endif
+   } else {
+	  k_media = k_discInfo.uiMediaType;
+	  k_region = k_discInfo.uiRegionId;
+	  #ifdef DEBUG
+	  sprintf(debugbuffer2, "Media 0x%X, Region 0x%X", k_discInfo.uiMediaType, k_discInfo.uiRegionId); 
+	  #endif
+   }
+  
+   /// media format
+   k_media_format_version = _sceUmdManGetFmtVersion(); // 0 = One Partition, 1 = Two Partitions, -1 uninit
+   #ifdef DEBUG
+   //sprintf(debugbuffer3, "MEDIA FORMAT VERSION = 0x%08x", k_media_format_version);
+   #endif
+
+   /// total secotrs
+   unsigned char b_cap[8] = {0};
+   ret = _sceUmdExecReadCapacityCmd(0x25, _sceUmdManGetUmdDrive(0), 8, b_cap);
+   k_sectors = _ES32(*(unsigned int*)&b_cap);
+   #ifdef DEBUG
+   //sprintf(debugbuffer3, "_sceUmdExecReadCapacityCmd = 0x%08x", ret); 
+   #endif
+  
+   /// first LBA (for mounted partition)
+   k_first_lba = _get_first_lba_of_volume(); // 0 for first Partition
+   #ifdef DEBUG
+   //sprintf(debugbuffer3, "k_first_lba = 0x%08x\n", k_first_lba);
+   #endif
+  
+   flag_getinfo = DONE;
+}
+
+void ValidateUMD() {
+  flag_validate = INPROGRESS;
+  
+  //int ret;
+  int i, j, k;
+  
+  //_sceKernelDelayThread(500);
+  
+  //static u8 leafbuf[512];
+  //ret = _sceIdStorageReadLeaf(0x0102, leafbuf);
+  
+  #ifdef DEBUG
+  //sprintf(debugbuffer3, "ValidateUMD");
+  #endif
+  
+  for(i = 0x8; k_DKI[i+7] == 0x80; i+=0x8) { // loop DKI entries
+	 for(k = 0, j = 0x10; k < k_MKI[0xC]; k++, j+=0x18) { // loop MKI entries
+		#ifdef DEBUG
+		//sprintf(debugbuffer3, "Comp: 0x%08x with 0x%08x", *(unsigned int*)&k_DKI[i], *(unsigned int*)&k_MKI[j]);
+		//_sceKernelDelayThread(1000000); // 1 sec
+		#endif
+		//ret = _sceUmdManValidateUmd(*(unsigned int*)&k_DKI[i], *(unsigned int*)&k_DKI[i+8]); // validate official way (untested)
+		if( *(unsigned int*)&k_DKI[i] == *(unsigned int*)&k_MKI[j] && *(unsigned int*)&k_DKI[i+0x4] == *(unsigned int*)&k_MKI[j+0x4] ) { // match found!
+		   flag_validate = DONE;
+		   #ifdef DEBUG
+		   sprintf(debugbuffer3, "Key Match for 0x%X", *(unsigned int*)&k_DKI[i]);
+		   #endif
+		   return; //goto IdleLoop;
+		}
+	 }
+  }
+  #ifdef DEBUG
+  sprintf(debugbuffer3, "No Key Match!");
+  #endif
+  /////////////////
+  
+  /// PSP does it like this:
+  
+  //read leaf 0x102
+  
+  //int params[2] = {0}; // vshmain somewhere
+  //params[0] = "params_size aligned"
+  //params[1] = "media_type"  eg 0x80000000
+  //params[2] = "region_code" eg 0x21 (Video, region UC2)
+  
+  //_vshChkregCheckRegion(&params[1], &params[2]); // == 1 then continue (tested against leaf 0x102)
+  //_sceChkregCheckRegion(0x80000000, 0x21); // == 1 then continue (tested against leaf 0x102)
+  
+  //int test = _sceUmdManValidateUmd(_sceUmdManGetUmdDrive(0), &params); // ret 0 is bad, 1 is good! basically checks if (params[1] | params[2]) is in MKI
+  #ifdef DEBUG
+  ///sprintf(debugbuffer3, "_sceUmdManValidateUmd = 0x%08x\n", test);
+  #endif
+  
+  flag_validate = ERROR;
+}
+
+void ReadPVD() {
+  flag_read_pvd = INPROGRESS;
+  
+  int ret, i, j;
+  AtaParams ata_params;
+  
+  _sceSysregAtaBusClockEnable(); // init spock
+  _sceAtaDriveReset(); // reset
+
+  *(unsigned int*)0xBDF00028 |= 0xF0013; // https://www.psdevwiki.com/psp/Hardware_Registers#0xBDF00000:_SPOCK
+			  
+  memset(&ata_params, 0, sizeof(AtaParams));
+  ata_params.lba = k_first_lba + 16; // * 0x800 = 0x8000 PVD area
+  ata_params.len = 4;
+  
+  memset(xfer1, 0, 0x2000);
+  sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+  
+  ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
+  if(ret) { // error
+	 flag_read_pvd = ERROR;
+	 k_error = ret;
+	 #ifdef DEBUG
+	 sprintf(debugbuffer1, "ERROR READ PVD"); 
+	 #endif
+	 return; //goto IdleLoop;
+  } 
+		
+  ////////////// https://wiki.osdev.org/ISO_9660 /////////////////////////////
+  if( xfer1[0] == 0x1 && xfer1[1] == 'C' && xfer1[2] == 'D' ) { // PVD start
+	 memcpy(k_pvd, &xfer1, 2048);
+	 memcpy(pvd_VolumeCreationDateTime, &xfer1[813], 17);
+	 memcpy(pvd_ApplicationUsed, &xfer1[883], 512);
+	 
+	 /// Creation Date
+	 sprintf(k_pvd_date, "%c%c%c%c-%c%c-%c%c", pvd_VolumeCreationDateTime[0], pvd_VolumeCreationDateTime[1], pvd_VolumeCreationDateTime[2], pvd_VolumeCreationDateTime[3], pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5], pvd_VolumeCreationDateTime[6], pvd_VolumeCreationDateTime[7]);
+	 sprintf(k_pvd_datetime, "%c%c%c%c-%c%c-%c%c %c%c:%c%c", pvd_VolumeCreationDateTime[0], pvd_VolumeCreationDateTime[1], pvd_VolumeCreationDateTime[2], pvd_VolumeCreationDateTime[3], pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5], pvd_VolumeCreationDateTime[6], pvd_VolumeCreationDateTime[7], pvd_VolumeCreationDateTime[8], pvd_VolumeCreationDateTime[9], pvd_VolumeCreationDateTime[10], pvd_VolumeCreationDateTime[11]);
+	 
+	 
+	 /* strtok doesn't return empty tokens. sadly there are movies like this -> "FUN W DICK N JANE         ||0002"  
+	 /// Title ID
+	 char *token = strtok(pvd_ApplicationUsed, "|"); 
+	 sprintf(k_pvd_titleid, "%s", token); 
+	 for(i = strlen(k_pvd_titleid); i > 0; i--) { // additionally cut trailing whitespaces in title-"ID" (movies love to do that)
+		if(k_pvd_titleid[i] == 0x20 || k_pvd_titleid[i] == 0)
+		   k_pvd_titleid[i] = 0;
+		else break;
+	 }
+	 
+	 // if( pvd_ApplicationUsed[0x1A] == '|' ) { // this means title-"ID" is maximum size which results in an empty "KEY" -> eg: "FUN W DICK N JANE         ||0002"
+	   
+	 /// "Key" (confirmed NOT empty)
+	 token = strtok(NULL, "|");
+	 sprintf(k_pvd_key, "%s", token);
+	 
+	 /// Category
+	 token = strtok(NULL, " ");
+	 sprintf(k_pvd_cat, "%s", token);
+	 */
+	 
+	 
+	 /// TITLE
+	 i = 0, j = 0;
+	 while( pvd_ApplicationUsed[i] != '|' ) {
+		k_pvd_titleid[j++] = pvd_ApplicationUsed[i++];
+	 }
+	 for(j = strlen(k_pvd_titleid); j > 0; j--) { // cut trailing whitespaces in title-"ID" (movies love to do that)
+		if(k_pvd_titleid[j] == 0x20 || k_pvd_titleid[j] == 0)
+		   k_pvd_titleid[j] = 0;
+		else break;
+	 }
+	 
+	 /// KEY
+	 i++, j = 0;
+	 while( pvd_ApplicationUsed[i] != '|') {
+		k_pvd_key[j++] = pvd_ApplicationUsed[i++];
+	 }
+	 
+	 /// CAT
+	 i++, j = 0;
+	 while( pvd_ApplicationUsed[i] != ' ') {
+		k_pvd_cat[j++] = pvd_ApplicationUsed[i++];
+	 }
+	 
+		
+	 #ifdef DEBUG
+	 sprintf(debugbuffer1, "%s | %s | %s", k_pvd_titleid, k_pvd_key, k_pvd_cat); 
+	 #endif
+	 
+  } else {
+	 #ifdef DEBUG
+	 sprintf(debugbuffer1, "ERROR NO PVD"); 
+	 #endif
+	 flag_read_pvd = ERROR;
+	 return; //goto IdleLoop;
+  }
+  //////////////
+
+  flag_read_pvd = DONE;
+}
+
+void DumpPVD() {
+  flag_dump_pvd = INPROGRESS;
+  
+  SceUID fd = 0;
+  
+  if( flag_read_pvd == DONE ) {
+	 
+	 char pvdtarget[64] = {0};
+	 if( k_pvd_titleid[0] != 0 ) {
+		sprintf(pvdtarget, k_media_format_version ? (k_first_lba ? "ms0:/%s_PVD_vol1.bin" : "ms0:/%s_PVD_vol0.bin") : "ms0:/%s_PVD.bin", k_pvd_titleid); 
+	 } else sprintf(pvdtarget, k_media_format_version ? (k_first_lba ? "ms0:/PVD_vol1.bin" : "ms0:/PVD_vol0.bin") : "ms0:/PVD.bin"); 
+		
+	 fd = k_tbl->KernelIOOpen(pvdtarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
+	 if (fd >= 0) {
+		k_tbl->KernelIOWrite(fd, k_pvd, 0x800); // 0x800 is umd_sector_size
+		k_tbl->KernelIOClose(fd);
+	 } 
+  }
+  
+  flag_dump_pvd = DONE;
+}
+
+void GetContent() {
+  flag_content = INPROGRESS;
+  
+  int ret;
+   
+  /******************** https://www.cdroller.com/htm/readdata.html *********************************************************
+  
+  AngerMan -> ICON0.PNG             Size 23810  LBA 20528      
+  AngerMan -> PARAM.SFO             Size 244    LBA 20688
+  
+  DemoDisc -> PSP_GAME/ICON0.PNG    Size 7134   LBA 22080
+  
+  DemoDisc -> PSP_GAME/PARAM.SFO    Size 472    LBA 21920
+  DemoDisc -> UMD_AUDIO/PARAM.SFO   Size 280    LBA 21952
+  DemoDisc -> UMD_VIDEO/PARAM.SFO   Size 244    LBA 21936
+  
+  1 Read the PVD in to memory. Bytes 156-189 contain the root directory entry.
+  2 Load the root directory by reading the LBA and Length values in this root directory entry.
+  3 Scan the directory entry identifiers for 'BOOT;1'.
+  4 If found, use the LBA and length values to load the 'BOOT' directory in to memory.
+  5 Repeat steps 3 and 4 for the file identifier 'MYLOADER;1'.
+  6 Scan the 'MYLOADER' directory for 'STAGE2.BIN;1'. If found, you can now use the LBA value to load your file in to memory.
+  
+  ***************************************************************************************************************************/   
+  #ifdef DEBUG
+  //sprintf(debugbuffer1, "GetContent"); 
+  #endif
+  
+  sceIoMkdir("extracted", 0777); // if not there yet (todo - recursively inside extractFile func?)
+  
+  extractFile("PSP_GAME/ICON0.PNG", "extracted/GAME_ICON0.PNG");
+  ret = extractFile("PSP_GAME/PARAM.SFO", "extracted/GAME_PARAM.SFO");
+  if( ret == 0 ) 
+	 GAME = TRUE;
+  
+  extractFile("UMD_VIDEO/ICON0.PNG", "extracted/VIDEO_ICON0.PNG");
+  ret = extractFile("UMD_VIDEO/PARAM.SFO", "extracted/VIDEO_PARAM.SFO");
+  if( ret == 0 ) 
+	 VIDEO = TRUE;
+  
+  extractFile("UMD_AUDIO/ICON0.PNG", "extracted/AUDIO_ICON0.PNG");
+  ret = extractFile("UMD_AUDIO/PARAM.SFO", "extracted/AUDIO_PARAM.SFO");
+  if( ret == 0 ) 
+	 AUDIO = TRUE;
+  
+  ret = extractFile("PSP_GAME/SYSDIR/UPDATE/PARAM.SFO", "extracted/UPDATE_PARAM.SFO");
+  if( ret == 0 ) 
+	 UPDATE = TRUE;
+  
+  #ifdef DEBUG
+  sprintf(debugbuffer2, "GAME %d, AUDIO %d, VIDEO %d, UPDATE %d", GAME, AUDIO, VIDEO, UPDATE); 
+  #endif
+  
+  /// read SFO ID, Title, version
+  // ? here
+
+  
+  flag_content = DONE;
+}
+  
+void ReadMki() {
+  flag_read_mki = INPROGRESS;
+  
+  unsigned char *MKI = _sceUmdManSPKGetMKI(); 
+  if( MKI != NULL ) { // todo error check!?
+	 #ifdef DEBUG
+	 //sprintf(debugbuffer2, "ERR _sceUmdManSPKGetMKI 0x%08X", ret); 
+	 //sprintf(debugbuffer3, "MKI Entries %d, Partitions %d", MKI[0xC], MKI[0x2]+1); 
+	 #endif
+	 
+	 /** format_ver *******
+	 00 00 00 00   - ver 0
+	 00 00 01 00   - ver 1
+	 00 01 00 00   - ver 2
+	 
+	 if( mki_version & 0x10000) != 0
+		return "ver 1"
+	 if (mki_version & 0x100) != 0
+		return "ver 2"
+	 *********************/
+	 #ifdef DEBUG
+	 sprintf(debugbuffer3, "MKI Entries %d, Format %d", MKI[0xC], MKI[0x1] ? 2 : (MKI[0x2] ? 1 : 0)); 
+	 #endif
+	 memcpy(&k_MKI, MKI, sizeof(k_MKI)); // copy to my array for use in menu
+	 
+	 
+	 /// Multi-Partition stuff
+	 if( k_MKI[0x2] /* k_media_format_version */  ) { // two partitions
+		int offset = 0x10 + k_MKI[0xC] * 0x18 + 0x10; // skip header + skip Entries + skip key 
+		k_sectors_vol0 = *(int*)&k_MKI[offset];
+		k_sectors_vol1 = k_sectors - k_sectors_vol0;
+	 }
+  }
+  
+  flag_read_mki = DONE;
+}
+
+void DumpMki() {
+  flag_dump_mki = INPROGRESS;
+    
+  if( flag_read_mki == DONE && k_MKI != NULL ) {
+	 char mkitarget[64] = {0};
+	 if( flag_read_pvd = DONE && k_pvd_titleid[0] != 0) {
+		sprintf(mkitarget, "ms0:/%s_MKI.bin", k_pvd_titleid); 
+	 } else sprintf(mkitarget, "ms0:/MKI.bin"); 
+	 
+	 SceUID fd = k_tbl->KernelIOOpen(mkitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
+	 if (fd >= 0) {
+		//k_tbl->KernelIOWrite(fd, MKI, 0x800 * 8); // 0x800 is umd_sector_size
+		k_tbl->KernelIOWrite(fd, k_MKI, 0x800 * 8); // 0x800 is umd_sector_size
+		k_tbl->KernelIOClose(fd);
+	 } else flag_dump_mki = ERROR;
+  } else flag_dump_mki = ERROR;
+  
+  flag_dump_mki = DONE;
+}
+
+void ReadPfi() {
+  flag_read_pfi = INPROGRESS;
+ 
+  int ret;   
+  unsigned char PFI[2064] = {};
+  
+  PFI[9] = 8; // Allocation length
+  ret = _sceUmdExecReadUMDStructureCmd(_sceUmdManGetUmdDrive(0), PFI, &PFI[12]);
+  
+  #ifdef DEBUG
+  sprintf(debugbuffer2, "_sceUmdExecReadUMDStructureCmd() = 0x%08x", ret); 
+  #endif
+  
+  memcpy(&k_PFI, &PFI[16], sizeof(k_PFI)); // copy to my array for use in menu
+  
+  flag_read_pfi = DONE;
+}
+
+void DumpPfi() {
+  flag_dump_pfi = INPROGRESS;
+  
+  if( flag_read_pfi == DONE ) {
+	 
+	 char pfitarget[64] = {0};
+	 if( flag_read_pvd = DONE && k_pvd_titleid[0] != 0 ) {
+		sprintf(pfitarget, "ms0:/%s_PFI.bin", k_pvd_titleid); 
+	 } else sprintf(pfitarget, "ms0:/PFI.bin"); 
+		
+		
+	 SceUID fd = k_tbl->KernelIOOpen(pfitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
+	 if (fd >= 0) {
+	   // k_tbl->KernelIOWrite(fd, &PFI[16], 0x800); // 0x800 is umd_sector_size
+		k_tbl->KernelIOWrite(fd, &k_PFI, 0x800); // 0x800 is umd_sector_size
+		k_tbl->KernelIOClose(fd);
+	 }
+  }
+
+  flag_dump_pfi = DONE;
+}
+ 
+void ReadSpock45() {
+  flag_read_spk = INPROGRESS;
+  
+  //_sceUmdManSPKRestart(0xB0);
+  //memcpy(k_spk1, _get_spock1_outbuf(), 0x1C);
+  
+  memcpy(k_spk4, _get_spock4_outbuf(), 0x8);
+  memcpy(k_spk5, _get_spock5_outbuf(), 0x10);
+  
+  flag_read_spk = DONE;
+}
+
+void PatchSpock9() {
+  if( flag_patch_spock9 == PATCH ) {
+	 int appli_type = _sceKernelApplicationType();
+	 //printf("APPLICATION TYPE = 0x%08x\n", appli_type);
+		
+	 int value = *(unsigned int*)(_sceUmdExecRead10Cmd - 0x4930);
+	 //printf("Orig value = 0x%08x\n", value);
+	 value = (value & 0xFFFF0000) | (appli_type & 0xFFFF);
+	 //printf("New value  = 0x%08x\n", value);
+	 *(unsigned int*)(_sceUmdExecRead10Cmd - 0x4930) = value;
+  }
+  
+  if( flag_patch_spock9 == UNPATCH ) 
+	 *(unsigned int*)(_sceUmdExecRead10Cmd - 0x4930) = 0x240C0100;
+  
+  flag_patch_spock9 = DONE;
+}
+
+void DumpDisc() {
+  flag_dump_umd = INPROGRESS;
+  
+  int ret;   
+  AtaParams ata_params;
+  
+  _sceSysregAtaBusClockEnable(); // init spock
+  _sceAtaDriveReset(); // reset
+
+  int driveNum = _sceUmdManGetUmdDrive(0);
+  #ifdef DEBUG
+  sprintf(debugbuffer1, "sceUmdManGetUmdDrive() = 0x%08x", driveNum); 
+  #endif
+
+  *(unsigned int*)0xBDF00028 |= 0xF0013; // https://www.psdevwiki.com/psp/Hardware_Registers#0xBDF00000:_SPOCK
+
+  /// getting interrupt state flag..
+  ret = _sceUmdManGetIntrStateFlag();
+  if ((ret & 4) != 0) { // failed
+	 //printf("FAIL: sceUmdManGetIntrStateFlag = 0x%08x\n", ret);
+	 #ifdef DEBUG
+	 sprintf(debugbuffer2, "sceUmdManGetIntrStateFlag = 0x%08x", ret); 
+	 #endif
+	 //return -1;
+	 flag_dump_umd = ERROR;
+	 k_error = ret;
+	 return; //goto IdleLoop;
+  } //else printf("DONE: sceUmdManGetIntrStateFlag = 0x%08x\n", ret);
+  #ifdef DEBUG
+  sprintf(debugbuffer2, "sceUmdManGetIntrStateFlag = 0x%08x", ret); 
+  #endif
+
+
+  unsigned int ENDSECTOR = (k_media_format_version ? (k_first_lba ? k_sectors : k_sectors_vol0) : k_sectors); // we dump-loop up to this sector
+  if( ENDSECTOR <= 0 ) { // error
+	 flag_dump_umd = ERROR;
+	 k_error = -1;
+	 return; //goto IdleLoop;
+  }
+  
+  //k_sectors = ENDSECTOR = 1024; // overwrite for testing
+
+  #ifdef DEBUG
+  sprintf(debugbuffer3, "ENDSECTOR = 0x%X", ENDSECTOR);
+  #endif
+  
+
+  memset(&ata_params, 0, sizeof(AtaParams));
+  ata_params.len = 4;
+  
+  
+  sprintf(k_target, "%s%s%s.iso", k_targetpath, k_targetname, k_media_format_version ? (k_first_lba ? "_vol1" : "_vol0") : "");
+  sprintf(k_temptarget, "%s%s.part", k_targetpath, "UMD9660"); // will be renamed on success
+  
+  sceIoRemove(k_target); // existing .iso
+  sceIoRemove(k_temptarget); // .part file (just to be save)
+  
+  sceIoMkdir("ms0:/ISO", 0777); // if not there yet
+  sceIoMkdir("ms0:/ISO/VIDEO", 0777); // if not there yet
+  
+  
+  SceUID fd = k_tbl->KernelIOOpen(k_temptarget, PSP_O_CREAT | PSP_O_WRONLY | PSP_O_TRUNC, 0777); // todo name
+  if (fd < 0) {
+	 flag_dump_umd = ERROR;
+	 k_error = fd;
+	 return; //goto IdleLoop;
+  }
+  
+  int mode = 0b010; // bit 0 enables xfer0, bit 1 enables xfer1, bit 2 enables xfer2
+  u32 lba = 0;
+  k_sectors_dumped = 0;
+
+  for (lba = k_first_lba; lba < ENDSECTOR; lba+=4) {
+	 ata_params.lba = lba;
+	 
+	 k_sectors_dumped += 4;
+	 if( flag_dump_umd == ABORT || flag_dump_umd == ERROR ) {
+		k_tbl->KernelIOClose(fd);
+		sceIoRemove(k_temptarget); // delete .part file
+		if( flag_dump_umd == ABORT ) k_error = 0; // user aborted (by pressing back)
+		if( flag_dump_umd == ERROR ) k_error = -2; // app aborted (eg. memory stick ejected)
+		return; //goto IdleLoop;
+	 }
+
+	 memset(xfer1, 0, 0x2000);
+	 sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+  
+	 ret = _sceUmdExecRead10Cmd(driveNum, &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, mode);
+	 if(ret){ // error - retry
+		#ifdef DEBUG
+		sprintf(debugbuffer3, "_sceUmdExecRead10Cmd = 0x%08x", ret); 
+		#endif
+		_sceKernelDelayThread(10000);
+		
+		
+		ret = _sceUmdExecRead10Cmd(driveNum, &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, mode);
+		if(ret) { // error still - abort
+		   #ifdef DEBUG
+		   sprintf(debugbuffer3, "_sceUmdExecRead10Cmd (retry) = 0x%08x", ret); 
+		   #endif
+		   flag_dump_umd = ERROR;
+		   k_tbl->KernelIOClose(fd);
+		   sceIoRemove(k_temptarget); // delete .part file
+		   k_error = ret;
+		   return; //goto IdleLoop;
+		}
+	 }
+	 k_tbl->KernelIOWrite(fd, &xfer1, 0x2000);
+  }
+  k_tbl->KernelIOClose(fd);
+  
+  
+  /// set file timestamp(s)    TODO timezone?!
+  if( pvd_VolumeCreationDateTime[0] != 0) {
+	 char temp[16] = {0};
+	 ScePspDateTime pvd_time;
+	 sprintf(temp, "%c%c%c%c", pvd_VolumeCreationDateTime[0], pvd_VolumeCreationDateTime[1], pvd_VolumeCreationDateTime[2], pvd_VolumeCreationDateTime[3]);
+	 pvd_time.year = atoi(temp);
+	 sprintf(temp, "%c%c%c%c", pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5]);
+	 pvd_time.month = atoi(temp);
+	 sprintf(temp, "%c%c", pvd_VolumeCreationDateTime[6], pvd_VolumeCreationDateTime[7]);
+	 pvd_time.day = atoi(temp);
+	 sprintf(temp, "%c%c", pvd_VolumeCreationDateTime[8], pvd_VolumeCreationDateTime[9]);
+	 pvd_time.hour = atoi(temp);
+	 sprintf(temp, "%c%c", pvd_VolumeCreationDateTime[10], pvd_VolumeCreationDateTime[11]);
+	 pvd_time.minute = atoi(temp);
+	 sprintf(temp, "%c%c", pvd_VolumeCreationDateTime[12], pvd_VolumeCreationDateTime[13]);
+	 pvd_time.second = atoi(temp);
+	 pvd_time.microsecond = 0;
+	 #ifdef DEBUG
+	 sprintf(debugbuffer1, "Setting time.. %d", pvd_time.year); 
+	 #endif
+	 
+	 SceIoStat stats;
+	 ret = sceIoGetstat(k_temptarget, &stats);
+	 #ifdef DEBUG
+	 sprintf(debugbuffer2, "sceIoGetstat 0x%08x", ret); 
+	 #endif
+	 stats.st_mtime = pvd_time;
+	 stats.st_ctime = pvd_time;
+	 #define SCE_CST_CT 0x0008 // creation
+	 #define SCE_CST_AT 0x0010 // access
+	 #define SCE_CST_MT 0x0020 // modifiy
+	 ret = sceIoChstat(k_temptarget, &stats, SCE_CST_CT); 
+	 ret = sceIoChstat(k_temptarget, &stats, SCE_CST_MT); 
+	 #ifdef DEBUG
+	 sprintf(debugbuffer3, "sceIoChstat 0x%08x", ret);
+	 #endif
+	 
+	 
+  }
+
+  /// rename "UMD9660.part" to final "xyz.iso" name (TODO - JP/CHINESE/RU etc chars)
+  // (The text encoding for PARAM.SFO files is UTF-16 Little-Endian.)
+  
+  //uint16_t k_target_wide[512] = L""; // ms0:/ISO/UTSTEST_v1.00_麻雀大会.iso
+  //unsigned char testtarget[256] = {0};
+  //utf16_to_utf8(k_target_wide, testtarget);
+  //sceIoRename(k_temptarget, testtarget);
+  
+  //sceIoRename("ms0:/ISO/test麻雀大会.iso", "ms0:/ISO/ok.iso");
+  
+  ret = sceIoRename(k_temptarget, k_target);
+  if( ret < 0 ) { // failed -> try default name "UMD9660.ISO"
+	 sprintf(k_target, "%s%s.iso", k_targetpath, "UMD9660");
+	 ret = sceIoRename(k_temptarget, k_target);
+	 if( ret < 0 ) {   // failed as well
+		#ifdef DEBUG
+		sprintf(debugbuffer3, "renaming failed twice 0x%08x", ret); 
+		#endif
+		flag_dump_umd = ERROR;
+		k_error = ret;
+		return; //goto IdleLoop;
+	 }
+  }
+  
+  /// unpatch dumping second partition
+  if( k_media_format_version && k_first_lba ) // repair
+	 flag_patch_spock9 = UNPATCH;
+  
+  flag_dump_umd = DONE;
+}
+
+void Reset() {
+  flag_reset = INPROGRESS;
+  
+  #ifdef DEBUG
+  sprintf(debugbuffer1, "reset called");  // "reset called"
+  sprintf(debugbuffer2, "reset called"); 
+  sprintf(debugbuffer3, "reset called"); 
+  #endif
+  
+  //_sceAtaDriveReset(); // necessary?
+  
+  memset(k_MKI, 0, sizeof(k_MKI)); // clear array
+  memset(k_PFI, 0, sizeof(k_PFI)); // clear array
+  
+  GAME = VIDEO = AUDIO = UPDATE = FALSE;
+  
+  removePath("extracted");
+  
+  memset(k_pvd, 0, sizeof(k_pvd));
+  memset(k_pvd_titleid, 0, sizeof(k_pvd_titleid));
+  memset(k_pvd_date, 0, sizeof(k_pvd_date));
+  memset(k_pvd_datetime, 0, sizeof(k_pvd_datetime));
+  memset(k_pvd_key, 0, sizeof(k_pvd_key));
+  memset(k_pvd_cat, 0, sizeof(k_pvd_cat));
+  
+  memset(pvd_ApplicationUsed, 0, sizeof(pvd_ApplicationUsed));
+  memset(pvd_VolumeCreationDateTime, 0, sizeof(pvd_VolumeCreationDateTime));
+  
+  k_discInfo.uiMediaType = 0;
+  k_discInfo.uiRegionId = 0;
+  
+  k_sectors_dumped = 0;
+  k_sectors = k_first_lba = k_layer0 = k_layer1 = k_media_format_version = k_sectors_vol0 = k_sectors_vol1 = -1;
+		
+  flag_getinfo = flag_validate = flag_dump_umd = flag_read_pvd = flag_read_spk = flag_content = flag_read_pfi = flag_dump_pfi = flag_read_mki = flag_dump_mki = flag_sfo = flag_patch_spock9 = NOTRUN;
+  
+  flag_reset = DONE;
+}
+  
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/** Main **/
+
+int k_thread(void) {
+   int ret;   
+   
+   /// psp model
+   k_model = _sceKernelGetModel(); 
+   
+   if( k_model == 4 || k_model == 5 ) // PSPGo
+      return -1;
+   
+   
+   /// tachyon
+   k_tachyon = _sceSysregGetTachyonVersion();
+   
+   /// baryon
+   _sceSysconGetBaryonVersion(&k_baryon);
+
+   if( k_tachyon == 0x00F00000 && k_baryon == 0 ) // PSPemu
+      return -1;
+   
+   
+   /// spock
+   _sceSysregAtaBusClockEnable(); // init spock
+   _sceKernelDelayThread(1000);
+   *(int *)k_spock = *(u32 *)0xBDF00004; // spock
+   k_revid = *(u32 *)0xBD600000; // Ata Ahb Revision Id 
+   k_devstat = *(u32 *)0xBD60004C; // Ata Ahb Device Status
+   k_mgrhwver = ((*(int*)0xBE100098) << 16) | ((*(int*)0xBE100030)& 0xFFFF); // Mgr Hw Version
+      
+
+   /// region (productcode actually)
+   u8 region[3];
+   memset(region, 0, sizeof(region));
+   ret = _sceIdStorageLookup(0x100, 0x3D, &region, 1);
+   k_region_psp = (int)region[0];
+
+
+   /// idstorage DKI
+   u8 DKI[512];
+   memset(DKI, 0, sizeof(DKI));
+   ret = _sceIdStorageLookup(0x102, 0xB0, &DKI, 0x150); // alternatively _sceIdStorageReadLeaf(0x0102, leafbuf);
+   memcpy(k_DKI, &DKI, 0x150);
+   
+   
+   /// UMD Drive Info
+   ATAPI_INQURIY ai;
+   u8 param[4] = {0, 0, 0x38, 0};
+   ret = _sceUmdExecInquiryCmd(_sceUmdManGetUmdDrive(0), (int*)param, (int*)&ai);
+   if (ret >= 0) {
+      strncpy(k_umdvid, ai.vendor_id, sizeof(ai.vendor_id)); // normally "SCEI"
+      strncpy(k_umdpid, ai.product_id, sizeof(ai.product_id)); // normally "UMD ROM DRIVE" (on DTP e.g: "DVD-ROM SR-8589")
+      //if( ai.product_id[0] == 'D' ) flag_dvdrive = 1;
+      strncpy(k_umdfw, ai.sony_spec, sizeof(ai.sony_spec)); // len of 5 for "A.XYZ" only (eg: "1.240ANov10 ,2006") (on DTP: "PP 11/04/04")
+   } else sprintf(k_umdfw, "-");
+   
+   
+   /// Lepton Version (alternative)
+   char* lpn_ver =  _sceUmdManLPNGetVersion(); // returns nothing on DTP in DVD mode
+   if( lpn_ver != NULL && lpn_ver[0] ) {
+      sprintf(k_umdfw, "%s", lpn_ver); // full string (overwrite)
+      sprintf(k_lpnver, "%5.5s", lpn_ver); // version only
+   }
+   
+   
+   /// change directory to where eboot loaded (for later)
+   sceIoChdir(app_path);
+   
+   
+   /// remove old extracted files
+   removePath("extracted"); 
+
+ 
+   // // // // // // // // // // // // // // // // // //    
+   
+   while(1) {
+      if( flag_reset == START ) Reset();
+      if( flag_getinfo == START ) GetDiscInfo();
+      if( flag_validate == START ) ValidateUMD();
+      if( flag_read_mki == START ) ReadMki();
+      if( flag_read_pfi == START ) ReadPfi();
+      if( flag_read_pvd == START ) ReadPVD();
+      if( flag_read_spk == START ) ReadSpock45();
+      if( flag_content == START ) GetContent();
+      if( flag_dump_pvd == START ) DumpPVD();
+      if( flag_dump_pfi == START ) DumpPfi();
+      if( flag_dump_mki == START ) DumpMki();
+      if( flag_dump_umd == START ) DumpDisc();
+      if( flag_patch_spock9 == START ) PatchSpock9();
+      if( flag_patch_spock9 == PATCH ) PatchSpock9();
+      if( flag_patch_spock9 == UNPATCH ) PatchSpock9();
+      if( flag_exit ) break;
+      _sceKernelDelayThread(1000); // wait
+   }
+   
+   // // // // // // // // // // // // // // // // // //
+   
+   _sceKernelDelayThread(1*1000*1000);
+   _sceKernelExitDeleteThread(0);
+   
+   return 0;
+}
+
+void k_main() {
+   int k1 = pspSdkSetK1(0);
+   int userlevel = pspXploitSetUserLevel(8);
+
+   pspXploitRepairKernel();
+   pspXploitScanKernelFunctions(k_tbl);
+   
+   /// /// functions to find (module, library, nid) /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// 
+    
+   //char*kernel_utils_mod = (pspXploitFindTextAddrByName("sceKernelUtils") == 0) ? "sceSystemMemoryManager" : "sceKernelUtils";
+   char*sysreg_mod = (pspXploitFindTextAddrByName("sceLowIO_Driver") == 0) ? "sceSYSREG_Driver" : "sceLowIO_Driver";
+   _sceKernelDelayThread = pspXploitFindFunction("sceThreadManager", "ThreadManForUser", 0xCEADEB47);
+   _sceKernelExitDeleteThread = pspXploitFindFunction("sceThreadManager", "ThreadManForUser", 0x809CE29B);
+   _sceKernelGetModel = pspXploitFindFunction("sceSystemMemoryManager", "SysMemForKernel", 0x07C586A1); /*0x6373995D*/
+   _sceSysconGetBaryonVersion = pspXploitFindFunction("sceSYSCON_Driver", "sceSyscon_driver", 0x7EC5A957);
+   _sceSysregGetTachyonVersion = pspXploitFindFunction(sysreg_mod, "sceSysreg_driver", 0xE2A5D1EE);
+   _sceIdStorageLookup = pspXploitFindFunction("sceIdStorage_Service", "sceIdStorage_driver", 0x6FE062D1);
+   //_sceIdStorageReadLeaf = pspXploitFindFunction("sceIdStorage_Service", "sceIdStorage_driver", 0xEB00C509);
+   _sceSysregAtaBusClockEnable = pspXploitFindFunction(sysreg_mod, "sceSysreg_driver", 0x16909002);
+   _sceUmdManGetUmdDrive = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x47E2B6D8);
+   _sceUmdExecInquiryCmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x1B19A313); // or 0xE779ECEF,sceUmdManGetInquiry ?
+   //_sceKernelDcacheInvalidateRange = pspXploitFindFunction(kernel_utils_mod, "UtilsForKernel", 0xBFA98062);   
+   //_vshChkregCheckRegion = pspXploitFindFunction("sceVshBridge_Driver", "sceVshBridge", 0x5C2983C2); // usermode only?
+   //_sceUmdManValidateUmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x32fb5bb9); // test
+   _sceAtaDriveReset = pspXploitFindFunction("sceATA_ATAPI_driver", "sceAta_driver", 0xEE230A74);
+   _sceUmdExecReadMKICmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x6D17FD57);
+   _sceUmdManSPKGetMKI = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xFB74B6E9);
+   //_sceUmdManGetDiscInfo = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x78287331);
+   _sceUmdManGetDiscInfo4VSH = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xb8dc7b48);
+   //_sceUmdManActivate = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xCB794884);
+   _sceUmdExecReadUMDStructureCmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x406e8f99);
+   //_sceUmdExecReadDiscInfoCmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xF861E69B);
+   _sceUmdExecRead10Cmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xE3716915);
+   //_sceUmdManGetUmdDiscInfo = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xd1478023);
+   _sceUmdExecReadCapacityCmd = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xcc40bed8);
+   _sceUmdManGetIntrStateFlag = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x4FB913A3);
+   //_sceUmdManInit = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xda67b566);
+   _sceUmdManSetEnableReadAhead = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x43894a44);
+   //_sceUmdManSPKRestart = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xed53d164);
+   //_sceUmdManSPKStartStep1 = _sceUmdExecRead10Cmd - 0x45E8;
+   //_sceUmdManSPKStartStep2 = _sceUmdExecRead10Cmd - 0x4564;
+   _sceUmdManSPKStartStep3 = _sceUmdExecRead10Cmd - 0x44B4;
+   _sceUmdManSPKStartStep5 = _sceUmdExecRead10Cmd - 0x420C;
+   //_sceUmdManEntry = _sceUmdExecRead10Cmd - 0x15D0;
+   //_sceUmdManUMDTaskHandler = _sceUmdExecRead10Cmd + 0x68E8;
+   //_sceUmdManTaskEnqueue = _sceUmdExecRead10Cmd + 0x7838;
+   //_sceUmdManGetErrorStatus = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0x40be225b);
+   //_sceUmdManLeptonReset = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xd29d7ff4);
+   //_get_spock1_inbuf =  _sceUmdExecRead10Cmd - 0x412C;
+   //_get_spock1_outbuf = _sceUmdExecRead10Cmd - 0x4120;
+   _get_spock4_outbuf = _sceUmdExecRead10Cmd - 0x40FC;
+   _get_spock5_outbuf = _sceUmdExecRead10Cmd - 0x40F0;
+   _get_first_lba_of_volume = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xf31d8208);
+   _sceUmdManGetFmtVersion = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xf5b8ed7b);
+   _sceKernelApplicationType = pspXploitFindFunction("sceModuleManager", "InitForKernel", 0x7233B5BC);
+   
+   _sceUmdManLPNGetVersion = _sceUmdExecRead10Cmd + 0x22D8; // 66x
+   
+   
+   /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// 
+   
+   
+   /// SOME error checking for startup checks
+   if( _sceUmdExecRead10Cmd == NULL || _sceUmdManGetDiscInfo4VSH == NULL || _sceUmdManSPKGetMKI == NULL || _sceKernelDelayThread == NULL || _sceAtaDriveReset == NULL ) {
+      flag_init = ERROR;
+   } else flag_init = DONE;
+   
+   
+   /// start thread
+   SceUID kthreadID = k_tbl->KernelCreateThread("umdtool_kthread", (void*)KERNELIFY(&k_thread), 1, 0x20000, PSP_THREAD_ATTR_VFPU, NULL);
+   if (kthreadID >= 0){
+      k_tbl->KernelStartThread(kthreadID, 0, NULL);
+      //k_tbl->waitThreadEnd(kthreadID, NULL); // keep it running
+   }
+
+   pspXploitSetUserLevel(userlevel);
+   pspSdkSetK1(k1);
+}
