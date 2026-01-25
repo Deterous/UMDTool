@@ -4,10 +4,10 @@ _One Tool to **Dump** them all. One Tool to **Support** them all and **Preserve*
 
 Unlike all previous dumping tools this one approaches the UMD on a lower level. The biggest of shout-outs to Zecoxao for pushing things and Mr John Doe himself for his time and work making it finally possible to dump everything more or less in one go.
 
-<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png"><br>
-<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png" width="200">
-<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_001.png" width="200">
-<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="200">
+![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png)
+![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_001.png)
+![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png)
+![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png)
 
 Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO**
 <br /><br />
@@ -19,7 +19,7 @@ A UMD can be seperated into multiple parts which we historically refer to as the
 The most prominent example can be seen with Movies where a firmware update is also present on the disc. Here the update files are located on the first partition while the actual movie data is found on a second one.
 Since firmware updates are technically games and are loaded in a special way, they probably need to be on the Game partition to work. Which also means games and updates files are always on the same partition.
 
-<img src="https://github.com/Freakler/UMDTool/blob/master/pic/view.png">
+![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/view.png)
 
 > Why are there empty null-byte files inside the dumps on these special multi-partition discs?
 
@@ -56,4 +56,4 @@ Copy the ```UMDTool``` folder into your ```/PSP/GAME/``` directory.
 - **The_FloW** for code <br>
 - **UMDatabase** for samples <br>
 - **crozone** for testing <br>
-
+- **martepato** for testing <br>

@@ -1,6 +1,6 @@
 /*
  *  UMDTool
- *  Copyright (C) 2025, Freakler
+ *  Copyright (C) 2026, Freakler
  *  
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -574,9 +574,9 @@ void ResetScreen() { // Destruct old items
    if(logo != NULL){  // "logo.png"
       logo = (VlfPicture)vlfGuiRemovePicture(logo);
    }
-   if(logo_part != NULL){  // "logo_part.png"
-      logo_part = (VlfPicture)vlfGuiRemovePicture(logo_part);
-   }
+   //if(logo_part != NULL){  // "logo_part.png"
+   //   logo_part = (VlfPicture)vlfGuiRemovePicture(logo_part);
+   //}
    
    if(umdicon != NULL){  // "umdicon"
       umdicon = (VlfPicture)vlfGuiRemovePicture(umdicon);
@@ -624,6 +624,9 @@ void ResetScreen() { // Destruct old items
    }
    if(vlf_text_partition != NULL){  
       vlf_text_partition = (VlfText)vlfGuiRemoveText(vlf_text_partition);
+   }
+   if(vlf_text_description != NULL){  
+      vlf_text_description = (VlfText)vlfGuiRemoveText(vlf_text_description);
    }
    
    /// Dumpscreen
@@ -1105,22 +1108,21 @@ void DumpMenu_Summary() {
 void DumpMenu_Mki(int page) {
    
    int t = 0, x = 480/2, y = 80;
-      
+    
+   char mkitarget[64] = {0};   
+   if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0) {
+      sprintf(mkitarget, "ms0:/%s_MKI.bin", k_pvd_titleid); 
+   } else sprintf(mkitarget, "ms0:/MKI.bin"); 
+	  
    if( page == 0 ) {
       /// File
       vlf_texts[++t] = (VlfText)vlfGuiAddText(x, y+=30, "Target:");
       vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
-      
-      char mkitarget[64] = {0};   
-      if( flag_read_pvd = DONE && k_pvd_titleid[0] != 0) {
-         sprintf(mkitarget, "ms0:/%s_MKI.bin", k_pvd_titleid); 
-      } else sprintf(mkitarget, "ms0:/MKI.bin"); 
             
       vlf_texts[++t] = (VlfText)vlfGuiAddText(x, y+=22, mkitarget);
       vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
       vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
       
-         
       //// //// //// ///// ///// //// //// //// //// //// //// //// //// //// ////
       
       vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, 200, "Start", 0);
@@ -1130,17 +1132,23 @@ void DumpMenu_Mki(int page) {
       SetBottomDialog(1, 1, OnBackToDumpMenu, 1); // Cross + Circle
       
    } else if ( page == 1 ) {
-      
-      SetStatus(0, 0, 240, 120, VLF_ALIGNMENT_CENTER, "Please wait...");
+      y = 120;
+	  
+      SetStatus(0, 0, x, y, VLF_ALIGNMENT_CENTER, "Please wait...");
       
       while( flag_dump_mki != DONE && flag_dump_mki != ERROR)
          sceKernelDelayThread(5000);
       
-      if( flag_dump_mki == DONE )
-         SetStatus(0, 0, 240, 120, VLF_ALIGNMENT_CENTER, "Success!");
+      if( flag_dump_mki == DONE ) {
+         SetStatus(0, 0, x, y, VLF_ALIGNMENT_CENTER, "Success!");
       
+         vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+=40, "Saved to %s", mkitarget);
+         vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
+         vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+     }
+   
       if( flag_dump_mki == ERROR )
-         SetStatus(0, 0, 240, 120, VLF_ALIGNMENT_CENTER, "Failed!");
+         SetStatus(0, 0, x, y, VLF_ALIGNMENT_CENTER, "Failed!");
       
       SetBottomDialog(0, 1, OnBackToDumpMenu, 1); // Circle
       
@@ -1153,22 +1161,21 @@ void DumpMenu_Mki(int page) {
 void DumpMenu_Pfi(int page) {
    
    int t = 0, x = 480/2, y = 80;
-      
+   
+   char pfitarget[64] = {0};
+   if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) {
+      sprintf(pfitarget, "ms0:/%s_PFI.bin", k_pvd_titleid); 
+   } else sprintf(pfitarget, "ms0:/PFI.bin"); 
+	  
    if( page == 0 ) {
       /// File
       vlf_texts[++t] = (VlfText)vlfGuiAddText(x, y+=30, "Target:");
       vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
-      
-      char pfitarget[64] = {0};
-      if( flag_read_pvd = DONE && k_pvd_titleid[0] != 0 ) {
-         sprintf(pfitarget, "ms0:/%s_PFI.bin", k_pvd_titleid); 
-      } else sprintf(pfitarget, "ms0:/PFI.bin"); 
-            
+         
       vlf_texts[++t] = (VlfText)vlfGuiAddText(x, y+=22, pfitarget);
       vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
       vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
-      
-         
+        
       //// //// //// ///// ///// //// //// //// //// //// //// //// //// //// ////
       
       vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, 200, "Start", 0);
@@ -1178,17 +1185,23 @@ void DumpMenu_Pfi(int page) {
       SetBottomDialog(1, 1, OnBackToDumpMenu, 1); // Cross + Circle
       
    } else if ( page == 1 ) {
-      
-      SetStatus(0, 0, 240, 120, VLF_ALIGNMENT_CENTER, "Please wait...");
+      y = 120;
+	   
+      SetStatus(0, 0, x, y, VLF_ALIGNMENT_CENTER, "Please wait...");
       
       while( flag_dump_pfi != DONE && flag_dump_pfi != ERROR)
          sceKernelDelayThread(5000);
       
-      if( flag_dump_pfi == DONE )
-         SetStatus(0, 0, 240, 120, VLF_ALIGNMENT_CENTER, "Success!");
-      
+      if( flag_dump_pfi == DONE ) {
+         SetStatus(0, 0, x, y, VLF_ALIGNMENT_CENTER, "Success!");
+            
+         vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+=40, "Saved to %s", pfitarget);
+         vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
+         vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+      }
+	  
       if( flag_dump_pfi == ERROR )
-         SetStatus(0, 0, 240, 120, VLF_ALIGNMENT_CENTER, "Failed!");
+         SetStatus(0, 0, x, y, VLF_ALIGNMENT_CENTER, "Failed!");
       
       SetBottomDialog(0, 1, OnBackToDumpMenu, 1); // Circle
       
@@ -1264,8 +1277,8 @@ void DumpMenu_Raw() {
 void DumpMenu(int select) {
    
    /// check multipartition disc and print different menus depending
-   char *items_multi[] = { "First Partition Data",
-                     "Second Partition Data",
+   char *items_multi[] = { "'GAME' Partition Data", // First
+                     "'MEDIA' Partition Data", // Second
                      "Media Key Index",
                      "Physical Format Info",
                      //"Primary Volume Desc.",
@@ -1283,8 +1296,11 @@ void DumpMenu(int select) {
       vlfGuiCentralMenu(sizeof(items_multi) / sizeof(items_multi[0]), items_multi, select, OnDumpMenuSelect, 0, 0);
    else // single-partition-disc
       vlfGuiCentralMenu(sizeof(items_singl) / sizeof(items_singl[0]), items_singl, select, OnDumpMenuSelect, 0, 0);
-
    
+   if( vlf_text_description == NULL ) { 
+      vlf_text_description = vlfGuiAddText(480/2, 220, "");
+   }
+		 
    SetBottomDialog(1, 1, OnBackToMainMenu, 1); // Cross & Circle
    SetFade();
 }
@@ -2459,6 +2475,25 @@ int OnBackToDumpMenu(int enter) {
       }
    }
    
+   /// special case for dump shortcuts
+   if( !enter && (mode == MENU_MKI || mode == MENU_PFI) ) { // O pressed -> we came from MKI() / PFI() 
+      switch( mode ) {
+         case MENU_MKI: 
+            ResetScreen();
+            vlfGuiCancelBottomDialog();
+            MKI();
+            break;
+            
+         case MENU_PFI: 
+            ResetScreen();
+            vlfGuiCancelBottomDialog();
+            PFI();
+            break;
+	   } 
+	   SetWaitIcon(0);
+	   return VLF_EV_RET_NOTHING;	  
+   } 
+   
    if( !enter ) { // O pressed
       ResetScreen();
       vlfGuiCancelBottomDialog();
@@ -2482,9 +2517,15 @@ int OnBackToMainMenu(int enter) {
       }
       if( mode == MENU_PFI && STATUS_MST ) {
          flag_dump_pfi = START; // trigger PFI dump
+		 ResetScreen();
+         vlfGuiCancelBottomDialog();
+		 DumpMenu_Pfi(1); // directly to dumping
       }
       if( mode == MENU_MKI && STATUS_MST ) {
          flag_dump_mki = START; // trigger MKI dump
+		 ResetScreen();
+         vlfGuiCancelBottomDialog();
+		 DumpMenu_Mki(1); // directly to dumping
       }
       if( mode == MENU_CONT ) {
          ResetScreen();
@@ -2683,8 +2724,8 @@ void MainMenu(int select) {
       vlfGuiCentralMenu(sizeof(items) / sizeof(items[0]), items, select, OnMainMenuSelect, 480/4, 0); // 120 pixels to the right
       
       /// UMD Picture (Logo)
-      if( DoesFileExist("resources/logo_part.png") )
-         logo_part = vlfGuiAddPictureFile("resources/logo_part.png", 142, 48); // (img is 90x150)
+      //if( DoesFileExist("resources/logo_part.png") )
+      //   logo_part = vlfGuiAddPictureFile("resources/logo_part.png", 142, 48); // (img is 90x150)
       if( DoesFileExist("resources/logo.png") )
          logo = vlfGuiAddPictureFile("resources/logo.png", 40, 30); // 40 from left, 30 from top (img is 200x200)
    
@@ -2722,8 +2763,9 @@ void MainMenu(int select) {
       vlfGuiSetTextAlignment(vlf_text_region, VLF_ALIGNMENT_CENTER);
       
       /// Partition
-      vlf_text_partition = vlfGuiAddText(208, 50, "");
-      vlfGuiSetTextFontSize(vlf_text_partition, 0.55f);
+      //vlf_text_partition = vlfGuiAddText(208, 50, ""); // top right umd
+      vlf_text_partition = vlfGuiAddText(40 + 100, 258, "");  // centered below (aka Status 3)
+      vlfGuiSetTextFontSize(vlf_text_partition, 0.55f); // 0.68f
       vlfGuiSetTextAlignment(vlf_text_partition, VLF_ALIGNMENT_CENTER);
       
       
@@ -2822,8 +2864,8 @@ int app_main(int argc, char *argv[]) {
 
       /// in-case memory stick was ejected. Reload pictures here (such a rare case though)
       if( mode == MENU_MAIN ) {
-         if( logo_part == NULL && DoesFileExist("resources/logo_part.png") )
-            logo_part = vlfGuiAddPictureFile("resources/logo_part.png", 142, 48); // (img is 90x150)
+         //if( logo_part == NULL && DoesFileExist("resources/logo_part.png") )
+         //   logo_part = vlfGuiAddPictureFile("resources/logo_part.png", 142, 48); // (img is 90x150)
             
          if( logo == NULL && DoesFileExist("resources/logo.png") )
             logo = vlfGuiAddPictureFile("resources/logo.png", 40, 30); // 40 from left, 30 from top (img is 200x200)
@@ -2974,7 +3016,7 @@ int app_main(int argc, char *argv[]) {
             }
             
             /************************************************************************************/
-                        
+   
             /// Process - Swapping "mounted" partition
             if( mode == MENU_DUMP_PART1_SWAP && k_first_lba == 0 && STATUS_UMD == 2 && STATUS_MST ) { // wait for all conditions
                ResetScreen();
@@ -3112,10 +3154,13 @@ int app_main(int argc, char *argv[]) {
       /************************************************************************************/
       
       /// set/update main menu "on-UMD texts"
-      //if( STATUS_UMD == 1 || STATUS_UMD == 2 ) {
-      //   if( vlf_text_partition != NULL ) 
-      //      vlfGuiSetText(vlf_text_partition, k_media_format_version ? ( k_first_lba ? "2nd" : "1st") : ""); // as alternative to "logo_part.png"
-      //}
+      if( STATUS_UMD == 1 || STATUS_UMD == 2 ) {
+         if( vlf_text_partition != NULL ) { // as alternative to "logo_part.png"
+            //vlfGuiSetText(vlf_text_partition, k_media_format_version ? ( k_first_lba ? "2nd" : "1st") : ""); // "2/2" : "1/2"
+			//vlfGuiSetText(vlf_text_partition, k_media_format_version ? ( k_first_lba ? "(second partition is mounted)" : "(first partition is mounted)") : "");
+			vlfGuiSetText(vlf_text_partition, k_media_format_version ? ( k_first_lba ? "('MEDIA' partition is mounted)" : "('GAME' partition is mounted)") : "");
+		 }
+      }
       if( STATUS_UMD == 2 ) { // when fully read-in
          if( k_pvd_titleid[4] == '-' ) { // only if in XXXX-YYYYY format (some movies follow said format but most don't - those are usually too long)
             if( vlf_text_id != NULL )
@@ -3137,10 +3182,26 @@ int app_main(int argc, char *argv[]) {
       }
       
          
-            
       /// add partition picture
-      if( mode == MENU_MAIN && logo_part != NULL )
-         vlfGuiSetPictureVisibility(logo_part, k_media_format_version == 1 ? 1 : 0);
+      //if( mode == MENU_MAIN && logo_part != NULL )
+      //   vlfGuiSetPictureVisibility(logo_part, k_media_format_version == 1 ? 1 : 0);
+
+
+      /// update selected option description text
+      if( mode == MENU_DUMP && vlf_text_description != NULL) {
+		 char *dumpmenu[] = { "* Dump the discs data in ISO format to the memory stick", // Single partition Disc
+                              "* Contains the Game / Update files. Dumping to ISO format", // MultiDisc - First Partition
+                              "* Contains the Movie / Audio files. Dumping to ISO format", // MultiDisc - Second Partition
+                              "* Dump the discs region identification index to binary file", // MKI
+                              "* Dump info related to the discs physical format to binary file", // PFI
+                              "* Display Spock related session information" }; // Spock 4/5
+		 	   
+		 int option = (k_media_format_version == 0 ? (vlfGuiCentralMenuSelection() == 0 ? 0 : vlfGuiCentralMenuSelection() + 2 ) // single
+		                                           : vlfGuiCentralMenuSelection() + 1 ); // multi
+		 vlfGuiSetText(vlf_text_description, dumpmenu[option]);
+		 vlfGuiSetTextFontSize(vlf_text_description, TEXTSIZE_SMALL);
+         vlfGuiSetTextAlignment(vlf_text_description, VLF_ALIGNMENT_CENTER);
+	  }
 
 
       /// MemoryStick check + message
