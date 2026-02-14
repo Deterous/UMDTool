@@ -9,11 +9,6 @@ Unlike all previous dumping tools this one approaches the UMD on a lower level. 
 <td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png" width="235"><br>
 <img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="235"></td>
 </tr></table>
-<style>
-  table td {
-    border: none !important;
-  }
-</style>
 Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO**
 <br /><br />
 
@@ -35,8 +30,8 @@ Then once you start the Game or Update from XMB it loads the other partition.
 <br><br>
 
 ### Media/Device Key Index
-Each UMD has a small special area where keys necessary for decryption of the discs contents are located.. this is the "Media Key Index". When a UMD is inserted into the PSP System this is one of the first things that is checked in the read process of the disc.
-On the PSP a similar Index exists inside the IDStorage, this is the "Device Key Index" which is unique for different region systems. 
+Each UMD has a small special area where keys necessary for decryption of the discs contents are located.. this is the **"Media Key Index"**. When a UMD is inserted into the PSP System this is one of the first things that is checked in the read process of the disc.
+On the PSP a similar Index exists inside the IDStorage, this is the **"Device Key Index"** which is unique for different region systems. 
 Both Indexes will be compared against each other and in case the same Identifier is found in both, the system uses both keys for the decryption process of the discs actual data.
 When there is no match the data simply can't be decrypted properly and the system returns an unknown region / disc could not be read error. This is how region locking works on the PlayStation Portable!
 <br><br>
@@ -49,7 +44,7 @@ Copy the ```UMDTool``` folder into your ```/PSP/GAME/``` directory.
 
 <br /> 
 
-## Todolist
+## To-Do List
 - sign for OFW support
 - allow any region disc being dumped
 - eliminate the need to manually open/close the drive for swapping 
