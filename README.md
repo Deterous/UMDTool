@@ -4,11 +4,11 @@ _One Tool to **Dump** them all. One Tool to **Support** them all and **Preserve*
 
 Unlike all previous dumping tools this one approaches the UMD on a lower level. The biggest of shout-outs to Zecoxao for pushing things and Mr John Doe himself for his time and work making it finally possible to dump everything more or less in one go.
 
-![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png)
-![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_001.png)
-![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png)
-![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png)
-
+<table><tr>
+<td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png"></td>
+<td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_001.png" width="220"><br>
+<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="220"></td>
+</tr></table>
 Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO**
 <br /><br />
 
@@ -19,7 +19,7 @@ A UMD can be seperated into multiple parts which we historically refer to as the
 The most prominent example can be seen with Movies where a firmware update is also present on the disc. Here the update files are located on the first partition while the actual movie data is found on a second one.
 Since firmware updates are technically games and are loaded in a special way, they probably need to be on the Game partition to work. Which also means games and updates files are always on the same partition.
 
-![ref0](https://github.com/Freakler/UMDTool/blob/master/pic/view.png)
+<img src="https://github.com/Freakler/UMDTool/blob/master/pic/view.png">
 
 > Why are there empty null-byte files inside the dumps on these special multi-partition discs?
 
@@ -27,6 +27,13 @@ This has to do with how things are displayed in the VSH. The PSP needs ICON0.PNG
 Now the Media partition is loaded inside the VSH which is also why you can HOME-out, navigate the XMB and return to your movie for example. 
 In this instance it also needs to know the details about the update which is located on the inactive other not-loaded partition. So there simply is a copy of the XMB assets like the PNGs and the PARAM.SFO! Everything else is either not present or empty.
 Then once you start the Game or Update from XMB it loads the other partition. 
+<br><br>
+
+### Media/Device Key Index
+Each UMD has a small special area where keys necessary for decryption of the discs contents are located.. this is the "Media Key Index". When a UMD is inserted into the PSP System this is one of the first things that is checked in the read process of the disc.
+On the PSP a similar Index exists inside the IDStorage, this is the "Device Key Index" which is unique for different region systems. 
+Both Indexes will be compared against each other and in case the same Identifier is found in both, the system uses both keys for the decryption process of the discs actual data.
+When there is no match the data simply can't be decrypted properly and the system returns an unknown region / disc could not be read error. This is how region locking works on the PlayStation Portable!
 <br><br>
 
 ## Installation
@@ -57,3 +64,4 @@ Copy the ```UMDTool``` folder into your ```/PSP/GAME/``` directory.
 - **UMDatabase** for samples <br>
 - **crozone** for testing <br>
 - **martepato** for testing <br>
+- **koutsie** for testing <br>
