@@ -11,6 +11,12 @@ Unlike all previous dumping tools this one approaches the UMD on a lower level. 
 </tr></table>
 <br />
 
+With UMDTool it is now possible to dump whatever disc from Homebrew-mode including movies AND their previously undumpable update partition! Other tools as well as USB-dumping is still totally fine to use _(when supporting the disc of course)_ and will create the same hashes!
+> [!NOTE]
+> - Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO**
+> - For dumping region locked discs please use the fake-region feature (for now)
+<br />
+
 
 ### Some UMD trivia
 A UMD can be seperated into multiple parts which we historically refer to as the _"Game-"_ and _"Media partition"_. While its not technically a partition there are basically two ISO9660 images where either one is loaded, decrypted and usable at a time.<br>
