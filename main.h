@@ -1,30 +1,6 @@
-int OnBackToMainMenu(int enter);
-int OnErrorExit();
-
-int OnCheck(int enter);
-int OnBackToDumpMenu(int enter);
-int OnDumpMenuSelect(int select);
-
-int OnMediaNext(void *param);
-int OnMediaPrev(void *param);
-
-void ResetScreen();
-void DumpMenu_Summary();
-void DumpMenu();
-void MainMenu();
-
-void DumpInProgress();
-void DumpSuccess();
-void DumpAborted();
-void DumpFailed();
-
-int OnDumpInProgress(int enter);
-int OnDumpSuccess(int enter);
-int OnDumpAborted(int enter);
-int OnDumpFailed(int enter);
 /*
  *  UMDTool
- *  Copyright (C) 2025, Freakler
+ *  Copyright (C) 2026, Freakler
  *  
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -39,7 +15,7 @@ int OnDumpFailed(int enter);
  *  You should have received a copy of the GNU General Public License
  *  along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
- 
+
 enum { // for flags
    NOTRUN,
    START,
@@ -102,9 +78,34 @@ typedef struct __attribute__((packed)) {
    u16 unk4;
 } SFODir;
 
+ 
+int OnBackToMainMenu(int enter);
+int OnErrorExit();
+
+int OnCheck(int enter);
+int OnBackToDumpMenu(int enter);
+int OnDumpMenuSelect(int select);
+
+int OnMediaNext(void *param);
+int OnMediaPrev(void *param);
+
+void ResetScreen();
+void DumpMenu_Summary();
+void DumpMenu();
+void MainMenu();
+
+void DumpInProgress();
+void DumpSuccess();
+void DumpAborted();
+void DumpFailed();
+
+int OnDumpInProgress(int enter);
+int OnDumpSuccess(int enter);
+int OnDumpAborted(int enter);
+int OnDumpFailed(int enter);
+
 
 #define TEXTSIZE_SMALL 0.65f
-
 
 #define vlf_text_items 48
 VlfText vlf_texts[vlf_text_items];
@@ -132,14 +133,13 @@ VlfText vlf_text_media = NULL;
 VlfText vlf_text_region = NULL;
 VlfText vlf_text_partition = NULL;
 VlfText vlf_text_watermark = NULL;
+VlfText vlf_text_description = NULL;
 
 VlfText vlf_progresstext = NULL;
 VlfText vlf_progresspercent = NULL;
-
 
 //VlfPicture vlf_picture = NULL;
 VlfProgressBar vlf_progressbar = NULL;
 VlfShadowedPicture left = NULL;
 VlfShadowedPicture right = NULL;
 VlfShadowedPicture waiticon = NULL;
-
