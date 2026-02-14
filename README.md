@@ -34,7 +34,15 @@ Then once you start the Game or Update from XMB it loads the other partition.
 
 ### Media/Device Key Index
 Each UMD has a small special area where keys necessary for decryption of the discs contents are located.. this is the **"Media Key Index"**. When a UMD is inserted into the PSP System this is one of the first things that is checked in the read process of the disc.
+
 <img src="https://github.com/Freakler/UMDTool/blob/master/pic/mki.png">
+
+| 0xF | W   | "World"       |
+|-----|-----|---------------|
+| 0x0 | J1  | Japan         |
+| 0x1 | UC2 | North America |
+| 0x2 | CEL | Europe        |
+
 On the PSP a similar Index exists inside the IDStorage, this is the **"Device Key Index"** which is unique for different region systems. 
 Both Indexes will be compared against each other and in case the same Identifier is found in both, the system uses both keys for the decryption process of the discs actual data.
 When there is no match the data simply can't be decrypted properly and the system returns an unknown region / disc could not be read error. This is how region locking works on the PlayStation Portable!
