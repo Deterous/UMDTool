@@ -41,11 +41,11 @@ On the PSP a similar Index exists inside the IDStorage, this is the **"Device Ke
 Both Indexes will be compared against each other and in case the same Identifier is found in both, the system uses both keys for the decryption process of the discs actual data.
 When there is no match the data simply can't be decrypted properly and the system returns an unknown region / disc could not be read error. 
 
-And this is how region locking works on the PlayStation Portable! In the example above the Game is usable all over the world while the Movie & Audio is region locked to North America
+And this is how region locking works on the PlayStation Portable! 
 
-|Code |     |Region                  | Model    |
+|Code | Identifier |Region           | PSP Model|
 |-----|-----|------------------------|----------|
-| 0xF | W   | "World"                |          |
+| 0xF | W   | "World"                | all      |
 | 0x0 | J1  | Japan                  | PSP-X000 |
 | 0x1 | UC2 | North America          | PSP-X001 |
 | 0x2 | CEL | Europe                 | PSP-X004 |
