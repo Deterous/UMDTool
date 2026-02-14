@@ -4,11 +4,16 @@ _One Tool to **Dump** them all. One Tool to **Support** them all and **Preserve*
 
 Unlike all previous dumping tools this one approaches the UMD on a lower level. The biggest of shout-outs to Zecoxao for pushing things and Mr John Doe himself for his time and work making it finally possible to dump everything more or less in one go.
 
-<table border="0"><tr>
+<table><tr>
 <td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png"></td>
-<td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png" width="224"><br>
-<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="224"></td>
+<td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png" width="235"><br>
+<img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="235"></td>
 </tr></table>
+<style>
+  table td {
+    border: none !important;
+  }
+</style>
 Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO**
 <br /><br />
 
