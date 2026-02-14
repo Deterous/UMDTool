@@ -8,8 +8,8 @@ Unlike all previous dumping tools this one approaches the UMD on a lower level. 
 <td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png"></td>
 <td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png" width="235"><br>
 <img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="235"></td>
-</tr></table>
-<br />
+</tr></table><br />
+
 With UMDTool it is now possible to dump WHATEVER disc from Homebrew-mode including movies AND their previously undumpable update partition! Other tools as well as USB-dumping is still totally fine to use _(when supporting the disc of course)_ and should create the same hashes / backups!
 > [!NOTE]
 > - Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO** automatically
