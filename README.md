@@ -8,7 +8,7 @@ Unlike all previous dumping tools this one approaches the UMD on a lower level. 
 <td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_000.png"></td>
 <td><img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_002.png" width="235"><br>
 <img src="https://github.com/Freakler/UMDTool/blob/master/pic/umdtool_003.png" width="235"></td>
-</tr></table>
+</tr></table><br />
 Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO**
 <br /><br />
 
