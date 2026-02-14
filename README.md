@@ -37,15 +37,24 @@ Each UMD has a small special area where keys necessary for decryption of the dis
 
 <img src="https://github.com/Freakler/UMDTool/blob/master/pic/mki.png">
 
-| 0xF | W   | "World"       |
-|-----|-----|---------------|
-| 0x0 | J1  | Japan         |
-| 0x1 | UC2 | North America |
-| 0x2 | CEL | Europe        |
-
 On the PSP a similar Index exists inside the IDStorage, this is the **"Device Key Index"** which is unique for different region systems. 
 Both Indexes will be compared against each other and in case the same Identifier is found in both, the system uses both keys for the decryption process of the discs actual data.
-When there is no match the data simply can't be decrypted properly and the system returns an unknown region / disc could not be read error. This is how region locking works on the PlayStation Portable!
+When there is no match the data simply can't be decrypted properly and the system returns an unknown region / disc could not be read error. 
+
+And this is how region locking works on the PlayStation Portable! In the example above the Game is usable all over the world while the Movie & Audio is region locked to North America
+
+| 0xF | W   | "World"                |          |
+| 0x0 | J1  | Japan                  | PSP-X000 |
+| 0x1 | UC2 | North America          | PSP-X001 |
+| 0x2 | CEL | Europe                 | PSP-X004 |
+| 0x3 | KR2 | Korea                  | PSP-X005 |
+| 0x4 | CEK | United Kingdom         | PSP-X003 |
+| 0x5 | MX2 | Latin America / Mexico | PSP-X010 |
+| 0x6 | AU3 | Australia & NewZealand | PSP-X002 |
+| 0x7 | E12 | Hong Kong              | PSP-X006 |
+| 0x8 | TW1 | Taiwan                 | PSP-X007 |
+| 0x9 | RU3 | Russia                 | PSP-X008 |
+| 0xA | CN9 | China                  | PSP-X009 |
 <br><br>
 
 ## Installation
