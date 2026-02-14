@@ -43,8 +43,6 @@ When there is no match the data simply can't be decrypted properly and the syste
 
 And this is how region locking works on the PlayStation Portable! In the example above the Game is usable all over the world while the Movie & Audio is region locked to North America
 
-|Code |     |Region                  | Model    |
-|-----|-----|------------------------|----------|
 | 0xF | W   | "World"                |          |
 | 0x0 | J1  | Japan                  | PSP-X000 |
 | 0x1 | UC2 | North America          | PSP-X001 |
@@ -57,7 +55,8 @@ And this is how region locking works on the PlayStation Portable! In the example
 | 0x8 | TW1 | Taiwan                 | PSP-X007 |
 | 0x9 | RU3 | Russia                 | PSP-X008 |
 | 0xA | CN9 | China                  | PSP-X009 |
-<br><br>
+
+<br /><br />
 
 ## Installation
 Copy the ```UMDTool``` folder into your ```/PSP/GAME/``` directory. 
