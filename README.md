@@ -13,7 +13,7 @@ Unlike all previous dumping tools this one approaches the UMD on a lower level. 
 With UMDTool it is now possible to dump WHATEVER disc from Homebrew-mode including movies AND their previously undumpable update partition! Other tools as well as USB-dumping is still totally fine to use _(when supporting the disc of course)_ and should create the same hashes / backups!
 > [!NOTE]
 > - Games will be dumped to **ms0:/ISO** and Media discs to **ms0:/ISO/VIDEO** automatically
-> - For dumping region locked UMDs please use the fake-region feature _(for now)_
+> - Dumping region locked UMDs (even with ARK's fake-region feature) is currently not possible
 <br />
 
 
