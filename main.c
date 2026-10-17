@@ -50,7 +50,7 @@
 extern char app_path[]; // crt0.c
 extern void k_main(); // kernel.c
 extern int GAME, VIDEO, AUDIO, UPDATE;
-extern int k_model, k_region_psp, k_region, k_media, k_tachyon, k_baryon, k_revid, k_devstat, k_mgrhwver, k_error;
+extern int k_model, k_region_psp, k_region, k_media, k_tachyon, k_baryon, k_revid, k_devstat, k_mgrhwver, k_error, k_test;
 extern int k_sectors, k_sectors_dumped, k_layer0, k_layer1, k_first_lba, k_media_format_version, k_sectors_vol0, k_sectors_vol1;
 extern char k_spock[], k_lpnver[], k_umdfw[], k_umdpid[], k_umdvid[];
 extern unsigned char k_DKI[], k_MKI[], k_PFI[], k_spk1[], k_spk4[], k_spk5[];
@@ -815,7 +815,8 @@ void DumpMenu_Check() {
    
    GenerateTarget(); // sets "k_targetpath" & "k_targetname" depending on media type, SFO, PVD..
    
-   u64 filesize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes      // (we do not use size from PVD here because of special cases like UMDT-99813)
+   u64 filesize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)
+   if( *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
    u64 freespace = GetFreeMemoryStickSize(); // bytes
 
    char targetfile[512] = "";
@@ -959,6 +960,7 @@ void DumpMenu_Summary() {
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
    
    u64 filesize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)
+   if( *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
    vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2, y+=22, "%s", PrintHumanReadable(filesize));
    vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
@@ -1007,6 +1009,7 @@ void DumpMenu_Summary() {
    
    /// Size
    u64 filesize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)   
+   if( *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
    //vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+=15, "Size: %d", filesize); 
    vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+=15, "Size: %s", PrintHumanReadable(filesize));
    vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
@@ -1852,7 +1855,7 @@ void MKI() { // Media Key Index
       
       //vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "%02X %02X %02X %02X", k_MKI[offset+3], k_MKI[offset+2], k_MKI[offset+1], k_MKI[offset+0]); 
       //vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "0x%08X", (*(int*)&k_MKI[offset]) * 0x800); // is first partition size / second partition start (first_lba)
-      vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "0x%X", k_sectors_vol0); // is first partition size / second partition start (first_lba)
+      vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "0x%X", k_sectors_vol0); // is first partition size (may not be actual ISO size though) / second partition start (first_lba)
       
       vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
       vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
@@ -2986,9 +2989,12 @@ int app_main(int argc, char *argv[]) {
                   if( flag_read_pvd == DONE ) {
                      //sprintf(textbuffer1, "'%s'", k_pvd_titleid); // or SFO details "u_title", "u_version", "u_id"
                      //sprintf(textbuffer2, "%s", k_pvd_key);
-                     if( datasize == 0 ) // calc only once
-                        datasize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes   (here because calculated once)       // (we do not use size from PVD here because of special cases like UMDT-99813)
-                     sprintf(textbuffer2, "%s  –  %s", k_pvd_date, PrintHumanReadable(datasize)); // overwrites "Media, Region"
+                     if( datasize == 0 ) { // calc only once
+                        datasize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)
+                        if( *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < datasize ) // actually use PVD size if available and smaller
+                           datasize = *(int*)&k_pvd[0x50] * 0x800; 
+					 }
+					 sprintf(textbuffer2, "%s  –  %s", k_pvd_date, PrintHumanReadable(datasize)); // overwrites "Media, Region"
                   }
                   
                   if( flag_content == DONE && flag_sfo == DONE ) {
@@ -3051,7 +3057,9 @@ int app_main(int argc, char *argv[]) {
             /// Process - Dumping
             if( mode == MENU_DUMP_PROGRESS ) {
                if( flag_dump_umd == INPROGRESS ) { // dumping in progress - calc stuff
-                  int percent = ((100 * k_sectors_dumped) / (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors) );   
+                  int percent = ((100 * k_sectors_dumped) / (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors));
+                  if( *(int*)&k_pvd[0] == 0x30444301 ) // actually use PVD size if available
+                     percent = ((100 * k_sectors_dumped) / *(int*)&k_pvd[0x50]); 
                   if(vlf_progresstext != NULL) { //                       
                       //vlfGuiSetTextF(vlf_progresstext, "Dumping sector %X of %X...", k_sectors_dumped, (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors));
                       //vlfGuiSetText(vlf_progresstext, "Dumping...");
@@ -3183,17 +3191,17 @@ int app_main(int argc, char *argv[]) {
 
       /// update selected option description text
       if( mode == MENU_DUMP && vlf_text_description != NULL) {
-       char *dumpmenu[] = { "* Dump the discs data in ISO format to the memory stick", // Single partition Disc
+         char *dumpmenu[] = { "* Dump the discs data in ISO format to the memory stick", // Single partition Disc
                               "* Contains the Game / Update files. Dumping to ISO format", // MultiDisc - First Partition
                               "* Contains the Movie / Audio files. Dumping to ISO format", // MultiDisc - Second Partition
                               "* Dump the discs region identification index to binary file", // MKI
                               "* Dump info related to the discs physical format to binary file", // PFI
                               "* Display Spock related session information" }; // Spock 4/5
              
-       int option = (k_media_format_version == 0 ? (vlfGuiCentralMenuSelection() == 0 ? 0 : vlfGuiCentralMenuSelection() + 2 ) // single
-                                                 : vlfGuiCentralMenuSelection() + 1 ); // multi
-       vlfGuiSetText(vlf_text_description, dumpmenu[option]);
-       vlfGuiSetTextFontSize(vlf_text_description, TEXTSIZE_SMALL);
+         int option = (k_media_format_version == 0 ? (vlfGuiCentralMenuSelection() == 0 ? 0 : vlfGuiCentralMenuSelection() + 2 ) // single
+                                                   : vlfGuiCentralMenuSelection() + 1 ); // multi
+         vlfGuiSetText(vlf_text_description, dumpmenu[option]);
+         vlfGuiSetTextFontSize(vlf_text_description, TEXTSIZE_SMALL);
          vlfGuiSetTextAlignment(vlf_text_description, VLF_ALIGNMENT_CENTER);
      }
 
@@ -3261,7 +3269,10 @@ int app_main(int argc, char *argv[]) {
       } 
       if( vlf_text_teststatus != NULL ) // update
          //vlfGuiSetTextF(vlf_text_teststatus, "mode %d, k_first_lba 0x%X", mode, k_first_lba);
-         vlfGuiSetTextF(vlf_text_teststatus, "%s", k_umdpid);
+         vlfGuiSetTextF(vlf_text_teststatus, "Error 0x%08X", k_error);
+         //vlfGuiSetTextF(vlf_text_teststatus, "%s", k_umdpid);
+         //vlfGuiSetTextF(vlf_text_teststatus, "%i 0x%08X", k_test, k_test);
+         //vlfGuiSetTextF(vlf_text_teststatus, "0x%X 0x%X 0x%X 0x%X 0x%X 0x%X", k_DKI[0], k_DKI[1], k_DKI[2], k_DKI[3], k_DKI[4], k_DKI[5]);
       */
       
       /// debug strings
