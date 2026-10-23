@@ -192,7 +192,7 @@ void* (*_sceUmdManLPNGetVersion)(void) = NULL;
 /** Helper Functions **/
 
 int removePath(const char *path) { // thx Flow
-   SceUID dfd = sceIoDopen(path);
+   SceUID dfd = k_tbl->KernelIODopen(path);
    if (dfd >= 0) {
       int res = 0;
 
@@ -200,7 +200,7 @@ int removePath(const char *path) { // thx Flow
          SceIoDirent dir;
          memset(&dir, 0, sizeof(SceIoDirent));
 
-         res = sceIoDread(dfd, &dir);
+         res = k_tbl->KernelIODread(dfd, &dir);
          if (res > 0) {
             if (dir.d_name[0] != '.') {
                char new_path[128];
@@ -210,11 +210,11 @@ int removePath(const char *path) { // thx Flow
          }
       } while (res > 0);
 
-      sceIoDclose(dfd);
+      k_tbl->KernelIODclose(dfd);
 
-      sceIoRmdir(path);
+      k_tbl->KernelIORmdir(path);
    } else {
-      sceIoRemove(path);
+      k_tbl->KernelIORemove(path);
    }
 
    return 0;
@@ -647,7 +647,7 @@ void GetContent() {
   //sprintf(debugbuffer1, "GetContent"); 
   #endif
   
-  sceIoMkdir("extracted", 0777); // if not there yet (todo - recursively inside extractFile func?)
+  k_tbl->KernelIOMkdir("extracted", 0777); // if not there yet (todo - recursively inside extractFile func?)
   
   extractFile("PSP_GAME/ICON0.PNG", "extracted/GAME_ICON0.PNG");
   ret = extractFile("PSP_GAME/PARAM.SFO", "extracted/GAME_PARAM.SFO");
@@ -874,11 +874,11 @@ void DumpDisc() {
   sprintf(k_target, "%s%s%s.iso", k_targetpath, k_targetname, k_media_format_version ? (k_first_lba ? "_vol1" : "_vol0") : "");
   sprintf(k_temptarget, "%s%s.part", k_targetpath, "UMD9660"); // will be renamed on success
   
-  sceIoRemove(k_target); // existing .iso
-  sceIoRemove(k_temptarget); // .part file (just to be save)
+  k_tbl->KernelIORemove(k_target); // existing .iso
+  k_tbl->KernelIORemove(k_temptarget); // .part file (just to be save)
   
-  sceIoMkdir("ms0:/ISO", 0777); // if not there yet
-  sceIoMkdir("ms0:/ISO/VIDEO", 0777); // if not there yet
+  k_tbl->KernelIOMkdir("ms0:/ISO", 0777); // if not there yet
+  k_tbl->KernelIOMkdir("ms0:/ISO/VIDEO", 0777); // if not there yet
   
   
   SceUID fd = k_tbl->KernelIOOpen(k_temptarget, PSP_O_CREAT | PSP_O_WRONLY | PSP_O_TRUNC, 0777); // todo name
@@ -909,7 +909,7 @@ void DumpDisc() {
     
     if( flag_dump_umd == ABORT || flag_dump_umd == ERROR ) {
       k_tbl->KernelIOClose(fd);
-      sceIoRemove(k_temptarget); // delete .part file
+      k_tbl->KernelIORemove(k_temptarget); // delete .part file
       if( flag_dump_umd == ABORT ) k_error = 0; // user aborted (by pressing back)
       if( flag_dump_umd == ERROR ) k_error = -2; // app aborted (eg. memory stick ejected)
       return; //goto IdleLoop;
@@ -935,7 +935,7 @@ void DumpDisc() {
          #endif
          flag_dump_umd = ERROR;
          k_tbl->KernelIOClose(fd);
-         sceIoRemove(k_temptarget); // delete .part file
+         k_tbl->KernelIORemove(k_temptarget); // delete .part file
          k_error = ret;
          return; //goto IdleLoop;
       }
@@ -969,7 +969,7 @@ void DumpDisc() {
     #endif
     
     SceIoStat stats;
-    ret = sceIoGetstat(k_temptarget, &stats);
+    ret = k_tbl->KernelIOGetStat(k_temptarget, &stats);
     #ifdef DEBUG
     sprintf(debugbuffer2, "sceIoGetstat 0x%08x", ret); 
     #endif
@@ -978,8 +978,8 @@ void DumpDisc() {
     #define SCE_CST_CT 0x0008 // creation
     #define SCE_CST_AT 0x0010 // access
     #define SCE_CST_MT 0x0020 // modifiy
-    ret = sceIoChstat(k_temptarget, &stats, SCE_CST_CT); 
-    ret = sceIoChstat(k_temptarget, &stats, SCE_CST_MT); 
+    ret = k_tbl->KernelIOChstat(k_temptarget, &stats, SCE_CST_CT);
+    ret = k_tbl->KernelIOChstat(k_temptarget, &stats, SCE_CST_MT); 
     #ifdef DEBUG
     sprintf(debugbuffer3, "sceIoChstat 0x%08x", ret);
     #endif
@@ -997,10 +997,10 @@ void DumpDisc() {
   
   //sceIoRename("ms0:/ISO/test麻雀大会.iso", "ms0:/ISO/ok.iso");
   
-  ret = sceIoRename(k_temptarget, k_target);
+  ret = k_tbl->KernelIORename(k_temptarget, k_target);
   if( ret < 0 ) { // failed -> try default name "UMD9660.ISO"
     sprintf(k_target, "%s%s.iso", k_targetpath, "UMD9660");
-    ret = sceIoRename(k_temptarget, k_target);
+    ret = k_tbl->KernelIORename(k_temptarget, k_target);
     if( ret < 0 ) {   // failed as well
       #ifdef DEBUG
       sprintf(debugbuffer3, "renaming failed twice 0x%08x", ret); 
@@ -1352,7 +1352,7 @@ static u8 UC2_106[]  = {
    
    
    /// change directory to where eboot loaded (for later)
-   sceIoChdir(app_path);
+   k_tbl->KernelIOChdir(app_path);
    
    
    /// remove old extracted files
