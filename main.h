@@ -80,7 +80,7 @@ typedef struct __attribute__((packed)) {
 
  
 int OnBackToMainMenu(int enter);
-int OnErrorExit();
+int OnErrorExit(int);
 
 int OnCheck(int enter);
 int OnBackToDumpMenu(int enter);
@@ -91,8 +91,8 @@ int OnMediaPrev(void *param);
 
 void ResetScreen();
 void DumpMenu_Summary();
-void DumpMenu();
-void MainMenu();
+void DumpMenu(int);
+void MainMenu(int);
 
 void DumpInProgress();
 void DumpSuccess();

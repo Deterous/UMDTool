@@ -1467,6 +1467,6 @@ void k_main() {
       //k_tbl->waitThreadEnd(kthreadID, NULL); // keep it running
    }
 
-   pspXploitSetUserLevel(userlevel);
+   pspXploitSetUserLevel(4);
    pspSdkSetK1(k1);
 }

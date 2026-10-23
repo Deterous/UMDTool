@@ -23,10 +23,6 @@
 #include <string.h>
 #include <vlf.h>
 
-#include "prx/intraFont_prx.h"
-#include "prx/vlf_prx.h"
-#include "prx/iop_prx.h"
-
 #include "res/logo_png.h"
 //#include "res/logo_part_png.h"
 #include "res/icon_game_png.h"
@@ -114,6 +110,9 @@ void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *
 }
 
 int start_thread(SceSize args, void *argp) {
+
+   SetupCallbacks();
+
    char *path = (char *)argp;
    int last_trail = -1;
    int i;
@@ -149,25 +148,8 @@ int start_thread(SceSize args, void *argp) {
    ExtractResource("resources/AUDIO_ICON0.PNG", (void *)AUDIO_ICON0_PNG, AUDIO_ICON0_PNG_size);
    ExtractResource("resources/UPDATE_ICON0.PNG", (void *)UPDATE_ICON0_PNG, UPDATE_ICON0_PNG_size);
    
-   LoadStartModuleBuffer("iop.prx", (void *)iop_prx, iop_prx_size, args, argp);
-   LoadStartModuleBuffer("intraFont.prx", (void *)intraFont_prx, intraFont_prx_size, args, argp);
-   LoadStartModuleBuffer("vlf.prx", (void *)vlf_prx, vlf_prx_size, args, argp);
-      
    vlfGuiInit(15000, app_main);
    
    return sceKernelExitDeleteThread(0);
-}
-
-
-int module_start(SceSize args, void *argp) {
-   SetupCallbacks();
-   
-   SceUID thid = sceKernelCreateThread("start_thread", start_thread, 0x10, 0x4000, 0, NULL);
-   if (thid < 0)
-      return thid;
-
-   sceKernelStartThread(thid, args, argp);
-   
-   return 0;
 }
 
