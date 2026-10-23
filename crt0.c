@@ -95,7 +95,7 @@ void ExtractResource(char *path, char *buf, int size) {
    }
 }
 
-void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *argp) {
+/*void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *argp) {
    SceUID mod, out;
 
    sceIoRemove(path);
@@ -107,7 +107,7 @@ void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *
    mod = sceKernelLoadModule(path, 0, NULL);
    mod = sceKernelStartModule(mod, args, argp, NULL, NULL);
    sceIoRemove(path);
-}
+}*/
 
 int start_thread(SceSize args, void *argp) {
 

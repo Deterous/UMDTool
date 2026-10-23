@@ -24,7 +24,7 @@
 
 #include "lib/libpspexploit.h"
 
-//#define DEBUG
+#define DEBUG
 
 enum { // redundant (in main.h)
    NOTRUN,

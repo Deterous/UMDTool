@@ -39,13 +39,13 @@
 #include <vlf.h>
 #include <main.h>
 
-#include "lib/pspusbdevice.h"
-#include <pspusbstor.h>
-#include <pspusb.h>
+//#include "lib/pspusbdevice.h"
+//#include <pspusbstor.h>
+//#include <pspusb.h>
 
 #include "lib/libpspexploit.h"
 
-//#define DEBUG
+#define DEBUG
 
 extern char app_path[]; // crt0.c
 extern void k_main(); // kernel.c
@@ -76,7 +76,7 @@ uint16_t widebuffer[512] = L"Ipsum";
 char u_title[256] = "", u_id[16] = "", u_version[8] = "";
 
 
-int flag_usb = 0, flag_musicvideo = 0; // not used in kernel.c
+int /*flag_usb = 0,*/ flag_musicvideo = 0; // not used in kernel.c
 int flag_init = 0, flag_prepare = 0, flag_validate = 0, flag_getinfo = 0, flag_read_pvd = 0, flag_read_spk = 0, flag_patch_spock9 = 0, flag_dump_umd = 0, flag_content = 0, flag_read_pfi = 0, flag_dump_pfi = 0, flag_dump_pvd = 0, flag_read_mki = 0, flag_dump_mki = 0, flag_reset = 0, flag_exit = 0, flag_sfo = 0; // used in kernel.c
 
 int background = 0; // current vlf background color (0-11)
@@ -103,7 +103,7 @@ void SetWaitIcon(int status) {
       waiticon = vlfGuiAddWaitIcon();
 }
 
-int LoadStartModule(char *filepath) { // for USB
+/*int LoadStartModule(char *filepath) { // for USB
    SceUID mod;
 
    mod = sceKernelLoadModule(filepath, 0, NULL);
@@ -112,7 +112,7 @@ int LoadStartModule(char *filepath) { // for USB
    }
 
    return sceKernelStartModule(mod, 0, NULL, NULL, NULL);
-}
+}*/
 
 char *PrintHumanReadable(u64 size) { // double precision conflicts with vlflibc -> INCLUDE -lgcc
    static char buff[16] = "";
@@ -2113,7 +2113,7 @@ void PFI() { // Physical Format Information
    SetFade();
 }
 
-void USB(int status, u32 device) {
+/*void USB(int status, u32 device) {
    if( !status ) { // disable
       //if( pspModuleLoaded("pspUsbDev_Driver") ) {
          pspUsbDeviceFinishDevice();
@@ -2152,14 +2152,14 @@ void USB(int status, u32 device) {
       //SetBottomDialog(0, 1, OnBackToMainMenu, 1); // Circle
       //SetFade();
    }
-}
+}*/
 
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**   Handlers **/
 
-int OnUsbToggle() {
+/*int OnUsbToggle() {
    if( flag_usb ) // on 
       USB(0, -1); // disconnect
    else
@@ -2168,7 +2168,7 @@ int OnUsbToggle() {
    flag_usb = 1 - flag_usb; // switch
    
    return VLF_EV_RET_NOTHING;
-}
+}*/
 
 int OnChangeBackground() {
    
@@ -2640,8 +2640,8 @@ int OnMainMenuSelect(int select) {
             break;*/
             
          case 7: // Exit
-            if( flag_usb ) 
-               USB(0, -1); // deaktivate
+            //if( flag_usb ) 
+               //USB(0, -1); // deaktivate
             flag_exit = 1; // 
             sceKernelExitGame();
             break;
@@ -2827,8 +2827,9 @@ int app_main(int argc, char *argv[]) {
    SetTitle("ps3scan_plugin.rco", "tex_infobar_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   
    //SetTitle("sysconf_plugin", "tex_bar_init_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   // icon not working either for some CFWs
 
-   vlfGuiAddEventHandler(PSP_CTRL_START, -1, OnUsbToggle, NULL); // TODO (interfers with dumping)
+   //vlfGuiAddEventHandler(PSP_CTRL_START, -1, OnUsbToggle, NULL); // TODO (interfers with dumping)
    vlfGuiAddEventHandler(PSP_CTRL_SELECT, -1, OnChangeBackground, NULL);
+
 
 
    /// pre-flight checks
@@ -2858,7 +2859,6 @@ int app_main(int argc, char *argv[]) {
    while(1) {
       vlfGuiDrawFrame();
 
-
       /// in-case memory stick was ejected. Reload pictures here (such a rare case though)
       if( mode == MENU_MAIN ) {
          //if( logo_part == NULL && DoesFileExist("resources/logo_part.png") )
@@ -2868,9 +2868,12 @@ int app_main(int argc, char *argv[]) {
             logo = vlfGuiAddPictureFile("resources/logo.png", 40, 30); // 40 from left, 30 from top (img is 200x200)
       }
       
-   
+      
+      sceUmdReplacePermit();
+	  //sceUmdActivate(1, "disc0:");
+	  
       /// UMD physically inserted (detect switch is pressed)
-      if( sceUmdCheckMedium() ) {
+	  if( sceUmdCheckMedium() ) {
    
          flag_reset = NOTRUN; // 
          
@@ -3234,7 +3237,7 @@ int app_main(int argc, char *argv[]) {
       //#endif
       
       /// usb text
-      if( flag_usb ) {
+      /*if( flag_usb ) {
          if( vlf_text_usb == NULL ) { 
             vlf_text_usb = vlfGuiAddText(480, 260, "USB MODE");
             vlfGuiSetTextFontSize(vlf_text_usb, 0.50f);
@@ -3244,7 +3247,7 @@ int app_main(int argc, char *argv[]) {
          if(vlf_text_usb != NULL) { 
             vlf_text_usb = (VlfText)vlfGuiRemoveText(vlf_text_usb);
          }
-      }
+      }*/
    
       /// set status message(s)
       #ifndef DEBUG
@@ -3262,18 +3265,19 @@ int app_main(int argc, char *argv[]) {
       
       
       /// TEST (just uncomment)
-      /*if( vlf_text_teststatus == NULL ) { // initial
+      if( vlf_text_teststatus == NULL ) { // initial
          vlf_text_teststatus = vlfGuiAddText(40 + 100, 30, "Test"); 
          vlfGuiSetTextFontSize(vlf_text_teststatus, TEXTSIZE_SMALL);
          vlfGuiSetTextAlignment(vlf_text_teststatus, VLF_ALIGNMENT_CENTER);
       } 
       if( vlf_text_teststatus != NULL ) // update
          //vlfGuiSetTextF(vlf_text_teststatus, "mode %d, k_first_lba 0x%X", mode, k_first_lba);
-         vlfGuiSetTextF(vlf_text_teststatus, "Error 0x%08X", k_error);
+         vlfGuiSetTextF(vlf_text_teststatus, "0x%08X", sceUmdGetDriveStat());
+         //vlfGuiSetTextF(vlf_text_teststatus, "Error 0x%08X", k_error);
          //vlfGuiSetTextF(vlf_text_teststatus, "%s", k_umdpid);
          //vlfGuiSetTextF(vlf_text_teststatus, "%i 0x%08X", k_test, k_test);
          //vlfGuiSetTextF(vlf_text_teststatus, "0x%X 0x%X 0x%X 0x%X 0x%X 0x%X", k_DKI[0], k_DKI[1], k_DKI[2], k_DKI[3], k_DKI[4], k_DKI[5]);
-      */
+      
       
       /// debug strings
       #ifdef DEBUG
