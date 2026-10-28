@@ -63,22 +63,18 @@ And this is how region locking works on the PlayStation Portable!
 ## Installation
 Copy the ```UMDTool``` folder into your ```/PSP/GAME/``` directory. 
 <br />
-> [!NOTE]
-> A CustomFirmware based on 6.60 / 6.61 like [ARK-4](https://github.com/PSP-Archive/ARK-4) is required. _(for now)_
-
 <br /> 
 
 ## To-Do List
-- sign for OFW support
 - allow any region disc being dumped
 - eliminate the need to manually open/close the drive for swapping 
 - Japanese target filename support
-- figure out why VLF behaves differently on different Firmwares
 <br><br>
 
 ## Thanks & Greetings
 - **Zer0Tolerance** for research <br>
 - **zecoxao** for pushing things <br>
+- **meetpatty** for OFW support <br>
 - **Krazynez** for samples <br>
 - **Acid_Snake** for libpspexploit <br>
 - **raing3** for PSPTool <br>

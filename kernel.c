@@ -24,7 +24,7 @@
 
 #include "lib/libpspexploit.h"
 
-#define DEBUG
+//#define DEBUG
 
 enum { // redundant (in main.h)
    NOTRUN,
@@ -1298,7 +1298,7 @@ static u8 UC2_106[]  = {
    if (addr && _lw(addr + 0x195dc) != 0x20) {
       _sw(1, addr + 0x19928);
       _sw(0x20, addr + 0x195dc);
-  }
+   }
 
    /// psp model
    k_model = _sceKernelGetModel(); 

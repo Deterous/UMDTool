@@ -45,7 +45,7 @@
 
 #include "lib/libpspexploit.h"
 
-#define DEBUG
+//#define DEBUG
 
 extern char app_path[]; // crt0.c
 extern void k_main(); // kernel.c
@@ -573,9 +573,6 @@ void ResetScreen() { // Destruct old items
    if(logo != NULL){  // "logo.png"
       logo = (VlfPicture)vlfGuiRemovePicture(logo);
    }
-   //if(logo_part != NULL){  // "logo_part.png"
-   //   logo_part = (VlfPicture)vlfGuiRemovePicture(logo_part);
-   //}
    
    if(umdicon != NULL){  // "umdicon"
       umdicon = (VlfPicture)vlfGuiRemovePicture(umdicon);
@@ -2721,8 +2718,6 @@ void MainMenu(int select) {
       vlfGuiCentralMenu(sizeof(items) / sizeof(items[0]), items, select, OnMainMenuSelect, 480/4, 0); // 120 pixels to the right
       
       /// UMD Picture (Logo)
-      //if( DoesFileExist("resources/logo_part.png") )
-      //   logo_part = vlfGuiAddPictureFile("resources/logo_part.png", 142, 48); // (img is 90x150)
       if( DoesFileExist("resources/logo.png") )
          logo = vlfGuiAddPictureFile("resources/logo.png", 40, 30); // 40 from left, 30 from top (img is 200x200)
    
@@ -2861,9 +2856,6 @@ int app_main(int argc, char *argv[]) {
 
       /// in-case memory stick was ejected. Reload pictures here (such a rare case though)
       if( mode == MENU_MAIN ) {
-         //if( logo_part == NULL && DoesFileExist("resources/logo_part.png") )
-         //   logo_part = vlfGuiAddPictureFile("resources/logo_part.png", 142, 48); // (img is 90x150)
-            
          if( logo == NULL && DoesFileExist("resources/logo.png") )
             logo = vlfGuiAddPictureFile("resources/logo.png", 40, 30); // 40 from left, 30 from top (img is 200x200)
       }
@@ -3186,11 +3178,6 @@ int app_main(int argc, char *argv[]) {
          } */
       }
       
-         
-      /// add partition picture
-      //if( mode == MENU_MAIN && logo_part != NULL )
-      //   vlfGuiSetPictureVisibility(logo_part, k_media_format_version == 1 ? 1 : 0);
-
 
       /// update selected option description text
       if( mode == MENU_DUMP && vlf_text_description != NULL) {
@@ -3265,7 +3252,7 @@ int app_main(int argc, char *argv[]) {
       
       
       /// TEST (just uncomment)
-      if( vlf_text_teststatus == NULL ) { // initial
+   /* if( vlf_text_teststatus == NULL ) { // initial
          vlf_text_teststatus = vlfGuiAddText(40 + 100, 30, "Test"); 
          vlfGuiSetTextFontSize(vlf_text_teststatus, TEXTSIZE_SMALL);
          vlfGuiSetTextAlignment(vlf_text_teststatus, VLF_ALIGNMENT_CENTER);
@@ -3277,7 +3264,7 @@ int app_main(int argc, char *argv[]) {
          //vlfGuiSetTextF(vlf_text_teststatus, "%s", k_umdpid);
          //vlfGuiSetTextF(vlf_text_teststatus, "%i 0x%08X", k_test, k_test);
          //vlfGuiSetTextF(vlf_text_teststatus, "0x%X 0x%X 0x%X 0x%X 0x%X 0x%X", k_DKI[0], k_DKI[1], k_DKI[2], k_DKI[3], k_DKI[4], k_DKI[5]);
-      
+    */  
       
       /// debug strings
       #ifdef DEBUG

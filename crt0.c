@@ -24,7 +24,6 @@
 #include <vlf.h>
 
 #include "res/logo_png.h"
-//#include "res/logo_part_png.h"
 #include "res/icon_game_png.h"
 #include "res/icon_video_png.h"
 #include "res/icon_audio_png.h"
@@ -137,7 +136,6 @@ int start_thread(SceSize args, void *argp) {
    sceIoMkdir("resources", 0777); // if not there yet
    
    ExtractResource("resources/logo.png", (void *)logo_png, logo_png_size);
-   //ExtractResource("resources/logo_part.png", (void *)logo_part_png, logo_part_png_size);
    
    ExtractResource("resources/icon_game.png", (void *)icon_game_png, icon_game_png_size);
    ExtractResource("resources/icon_video.png", (void *)icon_video_png, icon_video_png_size);
