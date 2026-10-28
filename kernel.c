@@ -974,8 +974,8 @@ void DumpDisc() {
     #ifdef DEBUG
     sprintf(debugbuffer2, "sceIoGetstat 0x%08x", ret); 
     #endif
-    stats.st_mtime = pvd_time;
-    stats.st_ctime = pvd_time;
+    stats.sce_st_mtime = pvd_time;
+    stats.sce_st_ctime = pvd_time;
     #define SCE_CST_CT 0x0008 // creation
     #define SCE_CST_AT 0x0010 // access
     #define SCE_CST_MT 0x0020 // modifiy
