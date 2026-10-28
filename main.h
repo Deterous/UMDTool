@@ -114,7 +114,6 @@ VlfText titletext = NULL;
 VlfPicture titlepicture = NULL;
 
 VlfPicture logo = NULL;
-VlfPicture logo_part = NULL;
 VlfPicture umdicon = NULL;
 VlfPicture icon0 = NULL;
 VlfPicture button = NULL;
@@ -138,7 +137,6 @@ VlfText vlf_text_description = NULL;
 VlfText vlf_progresstext = NULL;
 VlfText vlf_progresspercent = NULL;
 
-//VlfPicture vlf_picture = NULL;
 VlfProgressBar vlf_progressbar = NULL;
 VlfShadowedPicture left = NULL;
 VlfShadowedPicture right = NULL;
