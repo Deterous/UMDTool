@@ -184,6 +184,7 @@ int   (*_sceIdStorageReadLeaf)(u16, void*);
 int   (*_vshChkregCheckRegion)(int a1, int a2) = NULL;
 int   (*_sceUmdManValidateUmd)(void*, void*) = NULL;
 void* (*_sceUmdManLPNGetVersion)(void) = NULL;
+void* (*_sceKernelDcacheWritebackInvalidateRange)(const void *p, unsigned int size) = NULL;
 
 //int   (*_sceUmdCheckMedium)(void) = NULL;
 
@@ -234,7 +235,7 @@ int getData(int lba, int size, char *retbuf) { // max of 4 Sectors like this (en
    ata_params.len = 4;
       
    memset(xfer1, 0, 0x2000);
-   sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+   _sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
    
    ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
    if(ret) { // error
@@ -364,7 +365,7 @@ int extractFile(unsigned char *src, unsigned char *dest) {
       #endif
       
       memset(xfer1, 0, 0x2000);
-      sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+      _sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
    
       ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
       if(ret){ // error - retry
@@ -512,7 +513,7 @@ void ReadPVD() {
   ata_params.len = 4;
   
   memset(xfer1, 0, 0x2000);
-  sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+  _sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
   
   ret = _sceUmdExecRead10Cmd(_sceUmdManGetUmdDrive(0), &ata_params, &xfer0, 0x2000,  &xfer1, &xfer2, 0b010);
   if(ret) { // error
@@ -917,8 +918,8 @@ void DumpDisc() {
 
     memset(xfer0, 0, 0x800);
     memset(xfer1, 0, 0x2000);
-    sceKernelDcacheWritebackInvalidateRange(xfer0, 0x800);
-    sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
+    _sceKernelDcacheWritebackInvalidateRange(xfer0, 0x800);
+    _sceKernelDcacheWritebackInvalidateRange(xfer1, 0x2000);
   
     ret = _sceUmdExecRead10Cmd(driveNum, &ata_params, &xfer0, 0x800 * steps, &xfer1, &xfer2, mode);
     if(ret){ // error - retry
@@ -1291,6 +1292,14 @@ static u8 UC2_106[]  = {
    */
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+   //Patch Umd Manager to allow UMD's to be read in OFW
+   u32 addr = pspXploitFindTextAddrByName("sceUmdMan_driver");
+   
+   if (addr && _lw(addr + 0x195dc) != 0x20) {
+      _sw(1, addr + 0x19928);
+      _sw(0x20, addr + 0x195dc);
+  }
+
    /// psp model
    k_model = _sceKernelGetModel(); 
    
@@ -1444,6 +1453,7 @@ void k_main() {
    _get_first_lba_of_volume = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xf31d8208);
    _sceUmdManGetFmtVersion = pspXploitFindFunction("sceUmdMan_driver", "sceUmdMan_driver", 0xf5b8ed7b);
    _sceKernelApplicationType = pspXploitFindFunction("sceModuleManager", "InitForKernel", 0x7233B5BC);
+   _sceKernelDcacheWritebackInvalidateRange = pspXploitFindFunction("sceSystemMemoryManager", "UtilsForKernel", 0x34B9FA9E);
    
    _sceUmdManLPNGetVersion = _sceUmdExecRead10Cmd + 0x22D8; // 66x
    
