@@ -2817,7 +2817,7 @@ int app_main(int argc, char *argv[]) {
       
    vlfGuiSystemSetup(1, 1, 1);
 
-   vlfGuiSetBackgroundPlane(0xFF000000); // black as initial background color   -> if not set here the system defaults to reading from flash0 bmp but that doesn't work for some CFWs ?!
+   //vlfGuiSetBackgroundPlane(0xFF000000); // black as initial background color   -> if not set here the system defaults to reading from flash0 bmp but that doesn't work for some CFWs ?!
     
    SetTitle("ps3scan_plugin.rco", "tex_infobar_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   
    //SetTitle("sysconf_plugin", "tex_bar_init_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   // icon not working either for some CFWs
