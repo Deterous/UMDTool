@@ -749,6 +749,7 @@ void ReadPfi() {
   #ifdef DEBUG
   sprintf(debugbuffer2, "_sceUmdExecReadUMDStructureCmd() = 0x%08x", ret); 
   #endif
+  (void)ret; // -Wno-unused-but-set-variable 
   
   memcpy(&k_PFI, &PFI[16], sizeof(k_PFI)-16); // copy to my array for use in menu
   
@@ -902,6 +903,16 @@ void DumpDisc() {
       steps = 4;
       mode = 0b010; // use xfer1
     }
+	
+	/************************************
+	  0b001 - xfer0 used
+	  0b010 - xfer1 used
+	  0b100 - xfer2 used
+	  0b011 - xfer0 and xfer1 used
+	  0b101 - xfer0 and xfer2 used
+	  0b110 - xfer1 and xfer2 used
+	  0b111 - xfer0, xfer1 and xfer2 used
+	*************************************/
 	
 	ata_params.lba = lba;
     ata_params.len = steps;

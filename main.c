@@ -82,6 +82,7 @@ int flag_init = 0, flag_prepare = 0, flag_validate = 0, flag_getinfo = 0, flag_r
 int background = 0; // current vlf background color (0-11)
 
 int media_page = 0; // Game, Video, Audio or Update page
+int mki_page = 0; // MKI
 int media_mode = 0; // icon + title or SFO view
 
 int summary_status = 0; // summary page entered with this status (used for detecting if refresh needed)
@@ -400,34 +401,51 @@ void GenerateTarget() {
    
 }
 
-char *PrintKeyDetail(unsigned char byte) { // "translate" the MKI / DKI byte
-   static char retbuf[64];
-   char buf[32];
-         
+char *PrintKeyCategory(unsigned char byte) { // "translate" the MKI / DKI byte
    switch( byte & 0xF0 ) {
-      case 0x00: sprintf(buf, "Game"); break;
-      case 0x10: sprintf(buf, "Audio"); break;
-      case 0x20: sprintf(buf, "Video"); break;
-      case 0x30: sprintf(buf, "Unknown"); break; // only seen in DKI so far
-      case 0x40: sprintf(buf, "Unknown"); break; // only seen in DKI so far
+      case 0x00: return "Game";
+      case 0x10: return "Audio";
+      case 0x20: return "Video";
+      case 0x30: return "Unknown"; // only seen in DKI so far
+      case 0x40: return "Unknown"; // only seen in DKI so far
    }
-   
+   return "error";
+}
+
+char *PrintKeyRegionCode(unsigned char byte) { // "translate" the MKI / DKI byte
    switch( byte & 0xF ) {
       /// UMD Code (basically IDPS "ProductCode" - 3)
-      case 0x0F: sprintf(retbuf, "%s (W)", buf); break; // aka "W" / "World"
-      case 0x00: sprintf(retbuf, "%s (J1)", buf); break;  // Japan (PSP-1000)
-      case 0x01: sprintf(retbuf, "%s (UC2)", buf); break; // North America (PSP-1001)
-      case 0x02: sprintf(retbuf, "%s (CEL)", buf); break; // Europe (PSP-1004))
-      case 0x03: sprintf(retbuf, "%s (KR2)", buf); break; // Korea (PSP-1005)
-      case 0x04: sprintf(retbuf, "%s (CEK)", buf); break; // UK (PSP-1003)
-      case 0x05: sprintf(retbuf, "%s (MX2)", buf); break; // Latin America / Mexico (PSP-1010)
-      case 0x06: sprintf(retbuf, "%s (AU3)", buf); break; // Australia & NewZealand (PSP-1002)
-      case 0x07: sprintf(retbuf, "%s (E12)", buf); break; // HongKong (PSP-1006)
-      case 0x08: sprintf(retbuf, "%s (TW1)", buf); break; // Taiwan (PSP-1007)
-      case 0x09: sprintf(retbuf, "%s (RU3)", buf); break; // Russia (PSP-1008)
-      case 0x0A: sprintf(retbuf, "%s (CN9)", buf); break; // China (PSP-1009)
-      //default: sprintf(retbuf, "%s (Unknown 0x%X)", buf, byte & 0xF); break; // print number
-      
+      case 0x0F: return "W"; // aka "W" / "World"
+      case 0x00: return "J1";  // Japan (PSP-1000)
+      case 0x01: return "UC2"; // North America (PSP-1001)
+      case 0x02: return "CEL"; // Europe (PSP-1004))
+      case 0x03: return "KR2"; // Korea (PSP-1005)
+      case 0x04: return "CEK"; // UK (PSP-1003)
+      case 0x05: return "MX2"; // Latin America / Mexico (PSP-1010)
+      case 0x06: return "AU3"; // Australia & NewZealand (PSP-1002)
+      case 0x07: return "E12"; // HongKong (PSP-1006)
+      case 0x08: return "TW1"; // Taiwan (PSP-1007)
+      case 0x09: return "RU3"; // Russia (PSP-1008)
+      case 0x0A: return "CN9"; // China (PSP-1009)
+   } 
+   return "error";
+}
+
+char *PrintKeyRegion(unsigned char byte) { // "translate" the MKI / DKI byte   
+   switch( byte & 0xF ) {
+      /// UMD Code (basically IDPS "ProductCode" - 3)
+      case 0x0F: return "World";         // aka "W" / "World"
+      case 0x00: return "Japan";         // J1 / Japan (PSP-1000)
+      case 0x01: return "North America"; // UC2 / North America (PSP-1001)
+      case 0x02: return "Europe";        // CEL / Europe (PSP-1004))
+      case 0x03: return "Korea";         // KR2 / Korea (PSP-1005)
+      case 0x04: return "United Kingdom"; // CEK / UK (PSP-1003)
+      case 0x05: return "Latin America / Mexico"; // MX2 / Latin America / Mexico (PSP-1010)
+      case 0x06: return "Australia & New Zealand"; // AU3 / Australia & NewZealand (PSP-1002)
+      case 0x07: return "Hong Kong"; // E12 / HongKong (PSP-1006)
+      case 0x08: return "Taiwan"; // TW1 / Taiwan (PSP-1007)
+      case 0x09: return "Russia"; // RU3 / Russia (PSP-1008)
+      case 0x0A: return "China";  // CN9 / China (PSP-1009)      
       
       /// Product Code https://www.psdevwiki.com/psp/Product_Code
       // 0000 0001 0003 -> PSP-X000    (Japan)     -> [0]
@@ -444,13 +462,14 @@ char *PrintKeyDetail(unsigned char byte) { // "translate" the MKI / DKI byte
       
    }
 
-   /*********************** https://en.wikipedia.org/wiki/Universal_Media_Disc **********
+   /******* "k_region" **************** https://en.wikipedia.org/wiki/Universal_Media_Disc **********
    "Region 1"  -> 01             = 01 
    "Region 2"  -> 00 & 02 & 04   = 06   
    "Region 3"  -> 
    "Region 4"  -> 05 & 06        = 07   -> e.g. Wedding Crashers (r4)
    "Region 5"  -> 
    "Region 6"  -> 
+   "World"     ->                = 0xF
    
    Region Codes from Official Documentation:
       1 US and Canada
@@ -461,9 +480,9 @@ char *PrintKeyDetail(unsigned char byte) { // "translate" the MKI / DKI byte
       6 China (excluding Hong Kong)
       7 Reserved
       8 Reserved
-   ***************************************************************************************/
+   **************************************************************************************************/
    
-   return retbuf;
+   return "error";
 }
 
 
@@ -644,6 +663,7 @@ void ResetScreen() { // Destruct old items
    /// in MENU_CONT
    vlfGuiRemoveEventHandler(OnMediaNext);
    vlfGuiRemoveEventHandler(OnMediaPrev);
+   vlfGuiRemoveEventHandler(OnMkiChangePage);
    
    vlfGuiCancelCentralMenu();
 }
@@ -1821,7 +1841,222 @@ void PVD() { // Primary Volume Descriptor
    SetFade();
 }
    
-void MKI() { // Media Key Index
+void MKI(int page) { // Media Key Index
+   int y = 0, t = 0, i = 0, j = 0;
+ 
+   mki_page = page;
+  	
+	
+   if( page == 0 ) { // "left page"
+   
+      vlfGuiAddEventHandler(PSP_CTRL_RIGHT, -1, OnMkiChangePage, NULL);
+	  
+	  if( right == NULL) 
+		  right = (VlfShadowedPicture)vlfGuiAddArrowRight(480-20, 272/2-8);
+	  
+	  
+      int game_entries = 0; 
+	  int audio_entries = 0; 
+	  int movie_entries = 0; 
+	  if( k_MKI[0xC] != 0 ) { // there are Entries
+		 for(i = 0, j = 0x10; i < k_MKI[0xC]; i++, j+=0x18) { // loop entries
+			if( k_MKI[j+7] == 0x80 ) { // content keys only
+			   if( (k_MKI[j] & 0xF0) == 0x00 ) game_entries++;
+			   if( (k_MKI[j] & 0xF0) == 0x10 ) audio_entries++;
+			   if( (k_MKI[j] & 0xF0) == 0x20 ) movie_entries++;
+			}
+		 }
+	  }
+	   
+	  /// calc start position so everything is centered
+	  y = (272 - (k_media_format_version ? 20 : 0) - 60 - (game_entries ? 20 : 0) - (audio_entries ? 20 : 0) - (movie_entries ? 20 : 0) - 80) / 2;
+	   
+	   
+		   
+	  /// Format Version
+	  vlf_texts[t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Format Version");
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+
+		/***************************************************
+		  00 00 00 00  -> ver 0
+		  00 00 01 00  -> ver 1 (means extra partition info)
+		  00 01 00 00  -> ver 2 (not seen on disc yet)
+		***************************************************/
+		
+	  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "%d", k_MKI[0x1] ? 2 : (k_MKI[0x2] ? 1 : 0));
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+	   
+	   
+	  /// Extra Info (when Format Version > 0)
+	  if( k_media_format_version ) { // two partitions
+		 vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Partition Sector");
+		 vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		 vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+		  
+		 int offset = 0x10 + k_MKI[0xC] * 0x18 + 0x10; // skip header + skip Entries + skip key 
+		 vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "0x%X", (*(int*)&k_MKI[offset])); // first partition sectors (may not be actual ISO size though) / second partition start sector (first_lba)
+		 vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		 vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+	  }
+	   
+	   
+	  /// Entries
+	  vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Key Entries");
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+	   
+	  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "%d", k_MKI[0xC]);
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+
+	   
+	  y+=10;
+	  
+	  
+	  /// MediaType
+	  vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Disc MediaType");
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+	   
+	  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "0x%X", k_media); // eg: Game & Movie = 0x30, Game & Audio & Movie = 0x70
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+
+	   /// RegionId
+	  vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Disc RegionId"); // same as MediaAtribute in PFI
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+	   
+	  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "0x%X", k_region); // eg: 0x05 (MX2) & 0x06 (AU3) = 0x07
+	  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+
+	   
+	  y+=10;
+	  
+	  
+	  
+	  
+	  int newline = 1; // 
+	  char text[256] = {0};
+	   
+	  /// Game Regions
+	  if( game_entries ) {
+		  vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Game Region");
+		  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+		  
+	      memset(text,0,sizeof(text)); // clear
+	      for(i = 0, newline = 1, j = 0x10; i < k_MKI[0xC] && t < vlf_text_items; i++, j+=0x18) { // loop entries
+		     if( k_MKI[j+7] == 0x80 && (k_MKI[j] & 0xF0) == 0x00 ) // GAME
+			    snprintf(text + strlen(text), 256 - strlen(text), "%s, ", (game_entries > 2 ? PrintKeyRegionCode(k_MKI[j]) : PrintKeyRegion(k_MKI[j]))); // if more than 2 then only print the short codes for regions (J1, UC2, ...)
+			 if( strlen(text) > 26 && newline ) { strcat(text, "\n"); newline = 0; } // if too much to fit in one row then newline
+	      } if( strlen(text) >= 2) text[strlen(text) - 2] = '\0';
+	      
+		  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "%s", text);
+		  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+		  
+		  if( game_entries > 6 ) y += 20; 
+	  }
+	   
+	  /// Audio Regions
+	  if( audio_entries ) {
+		  vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Audio Region");
+		  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+		  
+		  memset(text,0,sizeof(text)); // clear
+	      for(i = 0, newline = 1, j = 0x10; i < k_MKI[0xC] && t < vlf_text_items; i++, j+=0x18) { // loop entries
+		     if( k_MKI[j+7] == 0x80 && (k_MKI[j] & 0xF0) == 0x10 ) // AUDIO
+			    snprintf(text + strlen(text), 256 - strlen(text), "%s, ", (audio_entries > 2 ? PrintKeyRegionCode(k_MKI[j]) : PrintKeyRegion(k_MKI[j])));
+			 if( strlen(text) > 26 && newline ) { strcat(text, "\n"); newline = 0; }
+	      } if( strlen(text) >= 2) text[strlen(text) - 2] = '\0';
+	      
+		  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "%s", text);
+		  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+		  
+		  if( audio_entries > 6 ) y += 20; 
+	  }
+	   
+	  /// Movie Regions
+	  if( movie_entries ) {
+		  vlf_texts[++t] = (VlfText)vlfGuiAddText(480/2 - 8, y+=20, "Movie Region");
+		  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_RIGHT);
+		   
+		  memset(text,0,sizeof(text)); // clear
+	      for(i = 0, newline = 1, j = 0x10; i < k_MKI[0xC] && t < vlf_text_items; i++, j+=0x18) { // loop entries
+		     if( k_MKI[j+7] == 0x80 && (k_MKI[j] & 0xF0) == 0x20 ) // MOVIE
+			    snprintf(text + strlen(text), 256 - strlen(text), "%s, ", (movie_entries > 2 ? PrintKeyRegionCode(k_MKI[j]) : PrintKeyRegion(k_MKI[j])));
+	      if( strlen(text) > 26 && newline ) { strcat(text, "\n"); newline = 0; }
+		  } if( strlen(text) >= 2) text[strlen(text) - 2] = '\0';
+	      
+		  vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2 + 8, y, "%s", text);
+		  vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+		  vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_LEFT);
+		  
+		  if( movie_entries > 6 ) y += 20; 
+	  }
+   
+   
+   
+   } else { // "right" page
+   
+      vlfGuiAddEventHandler(PSP_CTRL_LEFT, -1, OnMkiChangePage, NULL);
+	  
+      if( left == NULL) 
+		  left = (VlfShadowedPicture)vlfGuiAddArrowLeft(10, 272/2-8);
+
+	   
+	   /// calculate height of items 
+	   int main_entries = 0; 
+	   /* if( k_MKI[0xC] != 0 ) { // there are Entries
+		  for(i = 0, j = 0x10; i < k_MKI[0xC]; i++, j+=0x18) { // loop entries
+			 if( k_MKI[j+7] == 0x80 ) { // none other
+				main_entries++;
+			 }
+		  }
+	   } */
+	   main_entries = k_MKI[0xC]; // display all keys
+		  
+	   /// Title
+	   vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2, 45, "Media Key Index  (%d Entries)", main_entries);
+	   vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
+	   
+	   icon = vlfGuiAddPictureResource("system_plugin_fg.rco", "tex_hold", 480/2 - (main_entries > 9 ? 145 : 140), 50);
+	   
+	   
+	   /// Entries
+	   char text[2048] = {0};
+	   memset(text,0,sizeof(text)); // clear
+	   for(i = 0, j = 0x10; i < k_MKI[0xC] && t < vlf_text_items; i++, j+=0x18) { // loop entries
+		  //if( k_MKI[j+7] == 0x80 ) { 
+			 snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X   %02X %02X %02X %02X      %s (%s)\n", k_MKI[j], k_MKI[j+1], k_MKI[j+2], k_MKI[j+3], k_MKI[j+4], k_MKI[j+5], k_MKI[j+6], k_MKI[j+7], (k_MKI[j+7] == 0x80 ? PrintKeyCategory(k_MKI[j]) : "Key"), (k_MKI[j+7] == 0x80 ? PrintKeyRegionCode(k_MKI[j]) : "?")); 
+		  //}
+	   } if( strlen(text) >= 1) text[strlen(text) - 1] = '\0';
+	   vlf_texts[++t] = vlfGuiAddText(60, 80, text); // 
+	   vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+	   if( main_entries > 9 ) // aka more than 9 rows then add scrollfield
+		  vlfGuiSetTextScrollBar(vlf_texts[t], 40); // height not working like that?!
+		  
+   }
+   
+   //////////////////////////////////////////////////////////////////////////////////////////////
+
+
+   if( STATUS_UMD && STATUS_MST ) 
+      vlfGuiCustomBottomDialog("Dump to File", "Back", 0, 1, 150, OnBackToMainMenu); // 150 is distance between (otherwise VLF_DEFAULT)
+   else 
+      SetBottomDialog(0, 1, OnBackToMainMenu, 1); // only circle
+   
+   SetFade();
+}
+
+void MKI_old() { // Media Key Index
 
    int y = 0, t = 0, i = 0, j = 0;
    
@@ -1905,7 +2140,7 @@ void MKI() { // Media Key Index
    memset(text,0,sizeof(text)); // clear
    for(i = 0, j = 0x10; i <= k_MKI[0xC] && t < vlf_text_items; i++, j+=0x18) { // loop entries
       if( k_MKI[j+7] == 0x80 ) { 
-         snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X  %02X %02X %02X %02X     %s\n", k_MKI[j], k_MKI[j+1], k_MKI[j+2], k_MKI[j+3], k_MKI[j+4], k_MKI[j+5], k_MKI[j+6], k_MKI[j+7], PrintKeyDetail(k_MKI[j])); 
+         snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X  %02X %02X %02X %02X     %s\n", k_MKI[j], k_MKI[j+1], k_MKI[j+2], k_MKI[j+3], k_MKI[j+4], k_MKI[j+5], k_MKI[j+6], k_MKI[j+7], PrintKeyRegionCode(k_MKI[j])); 
       }
    } text[strlen(text) - 1] = '\0';
    vlf_texts[++t] = vlfGuiAddText(50, y+=30, text); // 
@@ -1954,7 +2189,7 @@ void DKI() { // Device Key Index
    memset(text,0,sizeof(text)); // clear
    for(i = 0, j = 0x8; i < main_entries && t < vlf_text_items; i++, j+=0x8) { // loop entries
       if( k_DKI[j+7] == 0x80 /*&& (k_DKI[j] & 0xF0) != 0x30 && (k_DKI[j] & 0xF0) != 0x40*/ ) { // only print if its known media (and not unknown 0x30 or 0x40 type)
-         snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X  %02X %02X %02X %02X     %s\n", k_DKI[j], k_DKI[j+1], k_DKI[j+2], k_DKI[j+3], k_DKI[j+4], k_DKI[j+5], k_DKI[j+6], k_DKI[j+7], PrintKeyDetail(k_DKI[j])); 
+         snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X   %02X %02X %02X %02X      %s (%s)\n", k_DKI[j], k_DKI[j+1], k_DKI[j+2], k_DKI[j+3], k_DKI[j+4], k_DKI[j+5], k_DKI[j+6], k_DKI[j+7], PrintKeyCategory(k_DKI[j]), PrintKeyRegionCode(k_DKI[j])); 
       }
    } if( strlen(text) >= 1) text[strlen(text)-1] = '\0';
    vlf_texts[++t] = vlfGuiAddText(60, 80, text);
@@ -2194,12 +2429,19 @@ int OnChangeBackground() {
    vlfGuiSetBackgroundIndex(no); 
    // SetBackgroundColor(no); // workaround via reading from flash0 and setting with buffer manually
    */
-   
-   /// in order from 01-12.bmp (original colors only because old wave)
+      
+   /// 01-12.bmp & 13-27
+   static int max = 30;
    background++;
-   if( background > 11 ) 
-      background = 0;   
-   vlfGuiSetBackgroundIndex(background); 
+   if( background > max ) 
+      background = 1;
+   int ret = vlfGuiSetBackgroundIndex(background);
+   if( ret < 0 ) { // errors when 13-27 on 1000 model
+	   background = 1;
+	   vlfGuiSetBackgroundIndex(1);
+	   max = 12; 
+   }
+   
    // SetBackgroundColor(background); // workaround via reading from file and setting with buffer manually (but not from flash0 - fails still for some CFWs)
       
    /// totally random (but single color)
@@ -2353,6 +2595,14 @@ int OnMediaPrev(void *param) {
    } return VLF_EV_RET_NOTHING;
 }
 
+int OnMkiChangePage(void *param) {
+   mki_page = 1 - mki_page; 
+   ResetScreen();
+   vlfGuiCancelBottomDialog();
+   MKI(mki_page);
+   return VLF_EV_RET_NOTHING;
+}
+
 int OnDumpInProgress(int enter) {
 
    SetWaitIcon(1);   
@@ -2490,7 +2740,7 @@ int OnBackToDumpMenu(int enter) {
          case MENU_MKI: 
             ResetScreen();
             vlfGuiCancelBottomDialog();
-            MKI();
+            MKI(mki_page); // 0
             break;
             
          case MENU_PFI: 
@@ -2623,7 +2873,7 @@ int OnMainMenuSelect(int select) {
             if( flag_read_mki == DONE ) { // allow only if UMD is read in
                mode = MENU_MKI;
                ResetScreen();
-               MKI();
+               MKI(mki_page); // 0
             } break;
             
          case 4: // Physical Format Info
@@ -2663,7 +2913,7 @@ int OnMainMenuSelect(int select) {
             if( flag_read_mki == DONE ) { // allow only if UMD is read in
                mode = MENU_MKI;
                ResetScreen();
-               MKI();
+               MKI(mki_page); // 0
             } break;
             
          case 1: // Physical Format Info
@@ -2934,7 +3184,7 @@ int app_main(int argc, char *argv[]) {
                flag_getinfo = START;
             }
             if( flag_getinfo == DONE  && mode == MENU_MAIN) { 
-               sprintf(textbuffer2, "Media 0x%X,  Region 0x%X", k_media, k_region);
+               sprintf(textbuffer2, "Media 0x%X,  Region 0x%X", k_media, k_region); // here k_region is some combined value!
                
                /// load icon on UMD depending
                if( umdicon == NULL && DoesFileExist("resources/icon_game.png") ) {
@@ -3292,14 +3542,16 @@ int app_main(int argc, char *argv[]) {
          vlfGuiSetTextFontSize(vlf_text_teststatus, TEXTSIZE_SMALL);
          vlfGuiSetTextAlignment(vlf_text_teststatus, VLF_ALIGNMENT_CENTER);
       } 
-      if( vlf_text_teststatus != NULL ) // update
+      if( vlf_text_teststatus != NULL ) { // update
          //vlfGuiSetTextF(vlf_text_teststatus, "mode %d, k_first_lba 0x%X", mode, k_first_lba);
-         vlfGuiSetTextF(vlf_text_teststatus, "0x%08X", sceUmdGetDriveStat());
+         //vlfGuiSetTextF(vlf_text_teststatus, "0x%08X", sceUmdGetDriveStat());
+         vlfGuiSetTextF(vlf_text_teststatus, "%d", background);
          //vlfGuiSetTextF(vlf_text_teststatus, "Error 0x%08X", k_error);
          //vlfGuiSetTextF(vlf_text_teststatus, "%s", k_umdpid);
          //vlfGuiSetTextF(vlf_text_teststatus, "%i 0x%08X", k_test, k_test);
          //vlfGuiSetTextF(vlf_text_teststatus, "0x%X 0x%X 0x%X 0x%X 0x%X 0x%X", k_DKI[0], k_DKI[1], k_DKI[2], k_DKI[3], k_DKI[4], k_DKI[5]);
-    */  
+	  }
+   */  
       
       /// debug strings
       #ifdef DEBUG

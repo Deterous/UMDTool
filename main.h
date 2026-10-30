@@ -89,6 +89,8 @@ int OnDumpMenuSelect(int select);
 int OnMediaNext(void *param);
 int OnMediaPrev(void *param);
 
+int OnMkiChangePage(void *param);
+
 void ResetScreen();
 void DumpMenu_Summary();
 void DumpMenu(int);
