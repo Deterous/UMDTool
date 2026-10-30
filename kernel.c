@@ -93,10 +93,10 @@ unsigned char k_PFI[2064] = "";
 unsigned char k_spk1[0x20] = "";
 unsigned char k_spk4[0x10] = "";
 unsigned char k_spk5[0x10] = "";
-unsigned char k_targetpath[256] = "ms0:/ISO/";
-unsigned char k_targetname[256] = "UMD9660";
-unsigned char k_target[256] = "";
-unsigned char k_temptarget[256] = "";
+char k_targetpath[256] = "ms0:/ISO/";
+char k_targetname[256] = "UMD9660";
+char k_target[1024] = "";
+char k_temptarget[1024] = "";
 
 int k_error = -1;
 int k_model = -1;
@@ -121,11 +121,11 @@ int k_test = -1;
 char k_spock[4] = "", k_lpnver[16] = "", k_umdfw[32] = "", k_umdpid[32] = "", k_umdvid[32] = "";
 
 unsigned char k_pvd[2048] = {0};
-unsigned char k_pvd_date[16] = {0}; 
-unsigned char k_pvd_datetime[32] = {0}; 
-unsigned char k_pvd_titleid[32] = {0}; 
-unsigned char k_pvd_key[32] = {0};
-unsigned char k_pvd_cat[16] = {0};
+char k_pvd_date[16] = {0}; 
+char k_pvd_datetime[32] = {0}; 
+char k_pvd_titleid[32] = {0}; 
+char k_pvd_key[32] = {0};
+char k_pvd_cat[16] = {0};
          
 unsigned char pvd_VolumeCreationDateTime[17] = {0};
 unsigned char pvd_ApplicationUsed[512] = {0};
@@ -192,7 +192,7 @@ void* (*_sceKernelDcacheWritebackInvalidateRange)(const void *p, unsigned int si
 
 /** Helper Functions **/
 
-int removePath(const char *path) { // thx Flow
+int removePath(char *path) { // thx Flow
    SceUID dfd = k_tbl->KernelIODopen(path);
    if (dfd >= 0) {
       int res = 0;
@@ -204,7 +204,7 @@ int removePath(const char *path) { // thx Flow
          res = k_tbl->KernelIODread(dfd, &dir);
          if (res > 0) {
             if (dir.d_name[0] != '.') {
-               char new_path[128];
+               char new_path[512];
                sprintf(new_path, "%s/%s", path, dir.d_name);
                removePath(new_path);
             }
@@ -221,7 +221,7 @@ int removePath(const char *path) { // thx Flow
    return 0;
 }
    
-int getData(int lba, int size, char *retbuf) { // max of 4 Sectors like this (enough for PVD though)
+int getData(int lba, int size, unsigned char *retbuf) { // max of 4 Sectors like this (enough for PVD though)
    int ret = -1;
 
    _sceSysregAtaBusClockEnable(); // init spock
@@ -247,19 +247,19 @@ int getData(int lba, int size, char *retbuf) { // max of 4 Sectors like this (en
    return 0;
 }
 
-int extractFile(unsigned char *src, unsigned char *dest) {
+int extractFile(char *src, char *dest) {
    
    #ifdef DEBUG
    //sprintf(debugbuffer1, "%s", src); 
    #endif
    
-   unsigned char isopath[256] = "";
+   char isopath[256] = "";
    strcpy(isopath, src); // copying because strtok does operations directly on the string!!!
       
    int ret;   
    
    unsigned char mybuffer[2048] = "";
-   unsigned char identifier[64] = "";
+   char identifier[64] = "";
    
    //memset(mybuffer, 0, 2048);
    //sceKernelDcacheWritebackInvalidateRange(mybuffer, 2048);
@@ -305,7 +305,7 @@ int extractFile(unsigned char *src, unsigned char *dest) {
          #endif
    
          memset(identifier, 0, sizeof(identifier)); // clear
-         strncpy(identifier, &mybuffer[offset+33], LEN_FI);
+         strncpy(identifier, (char *)&mybuffer[offset+33], LEN_FI);
          
          #ifdef DEBUG
          //sprintf(debugbuffer1, "compare '%s' '%s'", identifier, token); 
@@ -720,9 +720,9 @@ void ReadMki() {
 void DumpMki() {
   flag_dump_mki = INPROGRESS;
     
-  if( flag_read_mki == DONE && k_MKI != NULL ) {
+  if( flag_read_mki == DONE ) {
     char mkitarget[64] = {0};
-    if( flag_read_pvd = DONE && k_pvd_titleid[0] != 0) {
+    if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0) {
       sprintf(mkitarget, "ms0:/%s_MKI.bin", k_pvd_titleid); 
     } else sprintf(mkitarget, "ms0:/MKI.bin"); 
     
@@ -750,7 +750,7 @@ void ReadPfi() {
   sprintf(debugbuffer2, "_sceUmdExecReadUMDStructureCmd() = 0x%08x", ret); 
   #endif
   
-  memcpy(&k_PFI, &PFI[16], sizeof(k_PFI)); // copy to my array for use in menu
+  memcpy(&k_PFI, &PFI[16], sizeof(k_PFI)-16); // copy to my array for use in menu
   
   flag_read_pfi = DONE;
 }
@@ -761,7 +761,7 @@ void DumpPfi() {
   if( flag_read_pfi == DONE ) {
     
     char pfitarget[64] = {0};
-    if( flag_read_pvd = DONE && k_pvd_titleid[0] != 0 ) {
+    if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) {
       sprintf(pfitarget, "ms0:/%s_PFI.bin", k_pvd_titleid); 
     } else sprintf(pfitarget, "ms0:/PFI.bin"); 
       
@@ -954,7 +954,7 @@ void DumpDisc() {
     ScePspDateTime pvd_time;
     sprintf(temp, "%c%c%c%c", pvd_VolumeCreationDateTime[0], pvd_VolumeCreationDateTime[1], pvd_VolumeCreationDateTime[2], pvd_VolumeCreationDateTime[3]);
     pvd_time.year = atoi(temp);
-    sprintf(temp, "%c%c%c%c", pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5]);
+    sprintf(temp, "%c%c", pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5]);
     pvd_time.month = atoi(temp);
     sprintf(temp, "%c%c", pvd_VolumeCreationDateTime[6], pvd_VolumeCreationDateTime[7]);
     pvd_time.day = atoi(temp);
@@ -998,10 +998,10 @@ void DumpDisc() {
   
   //sceIoRename("ms0:/ISO/test麻雀大会.iso", "ms0:/ISO/ok.iso");
   
-  ret = k_tbl->KernelIORename(k_temptarget, k_target);
+  ret = k_tbl->KernelIORename((const char*)k_temptarget, (const char*)k_target);
   if( ret < 0 ) { // failed -> try default name "UMD9660.ISO"
     sprintf(k_target, "%s%s.iso", k_targetpath, "UMD9660");
-    ret = k_tbl->KernelIORename(k_temptarget, k_target);
+    ret = k_tbl->KernelIORename((const char*)k_temptarget, (const char*)k_target);
     if( ret < 0 ) {   // failed as well
       #ifdef DEBUG
       sprintf(debugbuffer3, "renaming failed twice 0x%08x", ret); 
@@ -1345,10 +1345,10 @@ static u8 UC2_106[]  = {
    u8 param[4] = {0, 0, 0x38, 0};
    ret = _sceUmdExecInquiryCmd(_sceUmdManGetUmdDrive(0), (int*)param, (int*)&ai);
    if (ret >= 0) {
-      strncpy(k_umdvid, ai.vendor_id, sizeof(ai.vendor_id)); // normally "SCEI"
-      strncpy(k_umdpid, ai.product_id, sizeof(ai.product_id)); // normally "UMD ROM DRIVE" (on DTP e.g: "DVD-ROM SR-8589")
+      strncpy(k_umdvid, ai.vendor_id, 8); // normally "SCEI"
+      strncpy(k_umdpid, ai.product_id, 16); // normally "UMD ROM DRIVE" (on DTP e.g: "DVD-ROM SR-8589")
       //if( ai.product_id[0] == 'D' ) flag_dvdrive = 1;
-      strncpy(k_umdfw, ai.sony_spec, sizeof(ai.sony_spec)); // len of 5 for "A.XYZ" only (eg: "1.240ANov10 ,2006") (on DTP: "PP 11/04/04")
+      strncpy(k_umdfw, ai.sony_spec, 0x14); // len of 5 for "A.XYZ" only (eg: "1.240ANov10 ,2006") (on DTP: "PP 11/04/04")
    } else sprintf(k_umdfw, "-");
    
    
@@ -1400,7 +1400,7 @@ static u8 UC2_106[]  = {
 	
 void k_main() {
    int k1 = pspSdkSetK1(0);
-   int userlevel = pspXploitSetUserLevel(8);
+   /*int userlevel =*/ pspXploitSetUserLevel(8);
 
    pspXploitRepairKernel();
    pspXploitScanKernelFunctions(k_tbl);

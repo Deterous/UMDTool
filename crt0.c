@@ -24,12 +24,10 @@
 #include <vlf.h>
 
 #include "res/logo_png.h"
+#include "res/tex_bar_umd_custom_png.h"
 #include "res/icon_game_png.h"
 #include "res/icon_video_png.h"
 #include "res/icon_audio_png.h"
-#include "res/game_icon0_png.h"
-#include "res/video_icon0_png.h"
-#include "res/audio_icon0_png.h"
 #include "res/update_icon0_png.h"
 
 extern int app_main(int argc, char *argv[]); // main.c
@@ -49,7 +47,7 @@ int SetupCallbacks(void) {
          return 0;
       }
       
-      int power_callback(int unknown, int pwrflags, void* args) {
+      /* int power_callback(int unknown, int pwrflags, void* args) {
          if (pwrflags & PSP_POWER_CB_POWER_SWITCH || pwrflags & PSP_POWER_CB_SUSPENDING) {
             //suspended = 1; // true
          }
@@ -61,7 +59,7 @@ int SetupCallbacks(void) {
          }
 
          return 0;
-      } 
+      } */
       
       SceUID exitCallbackID = sceKernelCreateCallback("Exit Callback", exit_callback, NULL); // register
       sceKernelRegisterExitCallback(exitCallbackID);
@@ -136,14 +134,15 @@ int start_thread(SceSize args, void *argp) {
    sceIoMkdir("resources", 0777); // if not there yet
    
    ExtractResource("resources/logo.png", (void *)logo_png, logo_png_size);
+   ExtractResource("resources/tex_bar_umd_custom.png", (void *)tex_bar_umd_custom_png, tex_bar_umd_custom_png_size);
    
    ExtractResource("resources/icon_game.png", (void *)icon_game_png, icon_game_png_size);
    ExtractResource("resources/icon_video.png", (void *)icon_video_png, icon_video_png_size);
    ExtractResource("resources/icon_audio.png", (void *)icon_audio_png, icon_audio_png_size);
    
-   ExtractResource("resources/GAME_ICON0.PNG", (void *)GAME_ICON0_PNG, GAME_ICON0_PNG_size);
-   ExtractResource("resources/VIDEO_ICON0.PNG", (void *)VIDEO_ICON0_PNG, VIDEO_ICON0_PNG_size);
-   ExtractResource("resources/AUDIO_ICON0.PNG", (void *)AUDIO_ICON0_PNG, AUDIO_ICON0_PNG_size);
+   //ExtractResource("resources/GAME_ICON0.PNG", (void *)GAME_ICON0_PNG, GAME_ICON0_PNG_size); // could repalce those with  vlfGuiAddPictureResource("system_plugin", "tex_default_game_icon.png", ..
+   //ExtractResource("resources/VIDEO_ICON0.PNG", (void *)VIDEO_ICON0_PNG, VIDEO_ICON0_PNG_size); // ..
+   //ExtractResource("resources/AUDIO_ICON0.PNG", (void *)AUDIO_ICON0_PNG, AUDIO_ICON0_PNG_size); // ..
    ExtractResource("resources/UPDATE_ICON0.PNG", (void *)UPDATE_ICON0_PNG, UPDATE_ICON0_PNG_size);
    
    vlfGuiInit(15000, app_main);

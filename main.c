@@ -54,8 +54,8 @@ extern int k_model, k_region_psp, k_region, k_media, k_tachyon, k_baryon, k_revi
 extern int k_sectors, k_sectors_dumped, k_layer0, k_layer1, k_first_lba, k_media_format_version, k_sectors_vol0, k_sectors_vol1;
 extern char k_spock[], k_lpnver[], k_umdfw[], k_umdpid[], k_umdvid[];
 extern unsigned char k_DKI[], k_MKI[], k_PFI[], k_spk1[], k_spk4[], k_spk5[];
-extern unsigned char k_targetpath[], k_targetname[];
-extern unsigned char k_pvd[], k_pvd_date[], k_pvd_datetime[], k_pvd_titleid[], k_pvd_key[], k_pvd_cat[];
+extern char k_targetpath[], k_targetname[];
+extern char k_pvd[], k_pvd_date[], k_pvd_datetime[], k_pvd_titleid[], k_pvd_key[], k_pvd_cat[];
 
 
 int selitem, STATUS_UMD = 0, STATUS_MST = 0, CONTENT = 0;
@@ -151,9 +151,9 @@ u64 GetFreeMemoryStickSize() { // in bytes
      
    sceIoDevctl("ms0:", 0x02425818, &pbuf, 4, NULL, 0);
    
-   u64 smax  = (info.clusters_max  * info.sector_count) * info.sector_size;
+   //u64 smax  = (info.clusters_max  * info.sector_count) * info.sector_size;
    u64 sfree = (info.clusters_free * info.sector_count) * info.sector_size;
-   u64 sused = smax - sfree;
+   //u64 sused = smax - sfree;
    
    return sfree; 
    
@@ -250,10 +250,10 @@ void removeChar(char* s, char c) {
    char* d = s;
    do {
       while(*d == c) ++d;
-   } while(*s++ = *d++);
+   } while((*s++ = *d++));
 }
 
-static void utf8_to_utf16(const uint8_t *src, uint16_t *dst) { // https://github.com/TheOfficialFloW/VitaShell/blob/81af70971ba18b8ce86215b04180f1e3d21cdfc9/ime_dialog.c#L56
+static void utf8_to_utf16(const char *src, uint16_t *dst) { // https://github.com/TheOfficialFloW/VitaShell/blob/81af70971ba18b8ce86215b04180f1e3d21cdfc9/ime_dialog.c#L56
    int i;
    for (i = 0; src[i];) {
       if ((src[i] & 0xE0) == 0xE0) {
@@ -271,7 +271,7 @@ static void utf8_to_utf16(const uint8_t *src, uint16_t *dst) { // https://github
 }
 
 void GenerateTarget() {
-   unsigned char b_title[256] = "", b_id[16] = "", b_version[8] = "";
+   char b_title[256] = "", b_id[16] = "", b_version[8] = "";
    char sfo[4096] = "";
    char s_param[64] = "";
    
@@ -401,7 +401,8 @@ void GenerateTarget() {
 }
 
 char *PrintKeyDetail(unsigned char byte) { // "translate" the MKI / DKI byte
-   static char buf[32];
+   static char retbuf[64];
+   char buf[32];
          
    switch( byte & 0xF0 ) {
       case 0x00: sprintf(buf, "Game"); break;
@@ -413,19 +414,19 @@ char *PrintKeyDetail(unsigned char byte) { // "translate" the MKI / DKI byte
    
    switch( byte & 0xF ) {
       /// UMD Code (basically IDPS "ProductCode" - 3)
-      case 0x0F: sprintf(buf, "%s (W)", buf); break; // aka "W" / "World"
-      case 0x00: sprintf(buf, "%s (J1)", buf); break;  // Japan (PSP-1000)
-      case 0x01: sprintf(buf, "%s (UC2)", buf); break; // North America (PSP-1001)
-      case 0x02: sprintf(buf, "%s (CEL)", buf); break; // Europe (PSP-1004))
-      case 0x03: sprintf(buf, "%s (KR2)", buf); break; // Korea (PSP-1005)
-      case 0x04: sprintf(buf, "%s (CEK)", buf); break; // UK (PSP-1003)
-      case 0x05: sprintf(buf, "%s (MX2)", buf); break; // Latin America / Mexico (PSP-1010)
-      case 0x06: sprintf(buf, "%s (AU3)", buf); break; // Australia & NewZealand (PSP-1002)
-      case 0x07: sprintf(buf, "%s (E12)", buf); break; // HongKong (PSP-1006)
-      case 0x08: sprintf(buf, "%s (TW1)", buf); break; // Taiwan (PSP-1007)
-      case 0x09: sprintf(buf, "%s (RU3)", buf); break; // Russia (PSP-1008)
-      case 0x0A: sprintf(buf, "%s (CN9)", buf); break; // China (PSP-1009)
-      //default: sprintf(buf, "%s (Unknown 0x%X)", buf, byte & 0xF); break; // print number
+      case 0x0F: sprintf(retbuf, "%s (W)", buf); break; // aka "W" / "World"
+      case 0x00: sprintf(retbuf, "%s (J1)", buf); break;  // Japan (PSP-1000)
+      case 0x01: sprintf(retbuf, "%s (UC2)", buf); break; // North America (PSP-1001)
+      case 0x02: sprintf(retbuf, "%s (CEL)", buf); break; // Europe (PSP-1004))
+      case 0x03: sprintf(retbuf, "%s (KR2)", buf); break; // Korea (PSP-1005)
+      case 0x04: sprintf(retbuf, "%s (CEK)", buf); break; // UK (PSP-1003)
+      case 0x05: sprintf(retbuf, "%s (MX2)", buf); break; // Latin America / Mexico (PSP-1010)
+      case 0x06: sprintf(retbuf, "%s (AU3)", buf); break; // Australia & NewZealand (PSP-1002)
+      case 0x07: sprintf(retbuf, "%s (E12)", buf); break; // HongKong (PSP-1006)
+      case 0x08: sprintf(retbuf, "%s (TW1)", buf); break; // Taiwan (PSP-1007)
+      case 0x09: sprintf(retbuf, "%s (RU3)", buf); break; // Russia (PSP-1008)
+      case 0x0A: sprintf(retbuf, "%s (CN9)", buf); break; // China (PSP-1009)
+      //default: sprintf(retbuf, "%s (Unknown 0x%X)", buf, byte & 0xF); break; // print number
       
       
       /// Product Code https://www.psdevwiki.com/psp/Product_Code
@@ -462,7 +463,7 @@ char *PrintKeyDetail(unsigned char byte) { // "translate" the MKI / DKI byte
       8 Reserved
    ***************************************************************************************/
    
-   return buf;
+   return retbuf;
 }
 
 
@@ -486,7 +487,8 @@ void SetTitle(char *rco, char *name, char *fmt, ...) {
       titlepicture = (VlfPicture)vlfGuiRemovePicture(titlepicture);}
 
    titletext = vlfGuiAddText(0, 0, msg);
-   titlepicture = vlfGuiAddPictureResource(rco, name, 4, -2);
+   //titlepicture = vlfGuiAddPictureResource(rco, name, 4, -2);
+   titlepicture = vlfGuiAddPictureFile("resources/tex_bar_umd_custom.png", 0, 0); // x,y doesn't matter here
 
    vlfGuiSetTitleBarEx(titletext, titlepicture, 1, 0, (u32)NULL);
    //vlfGuiSetTitleBar(titletext, titlepicture, 1, 0); // with background
@@ -578,6 +580,9 @@ void ResetScreen() { // Destruct old items
       umdicon = (VlfPicture)vlfGuiRemovePicture(umdicon);
    }
    
+   if(icon != NULL){  // "icon"
+      icon = (VlfPicture)vlfGuiRemovePicture(icon);
+   }
    
    if(icon0 != NULL){  // "icon0.png"
       icon0 = (VlfPicture)vlfGuiRemovePicture(icon0);
@@ -1331,19 +1336,6 @@ void MEDIA(int page, int mode) { // Media Preview
       
    /// define files to load
    switch( page ) {
-      case 0: sprintf(s_icon0, "%s/GAME_ICON0.PNG", subfolder); break;
-      case 1: sprintf(s_icon0, "%s/VIDEO_ICON0.PNG", subfolder); break;
-      case 2: sprintf(s_icon0, "%s/AUDIO_ICON0.PNG", subfolder); break;
-      case 3: sprintf(s_icon0, "resources/UPDATE_ICON0.PNG"); break;
-   }
-   if( page != 3 && !DoesFileExist(s_icon0) ) { // not found (some discs don't have any)
-      switch( page ) { // use defaults (TODO load from ressource/flash instead?!)
-         case 0: sprintf(s_icon0, "resources/GAME_ICON0.PNG"); break;
-         case 1: sprintf(s_icon0, "resources/VIDEO_ICON0.PNG"); break;
-         case 2: sprintf(s_icon0, "resources/AUDIO_ICON0.PNG"); break;
-      }
-   }
-   switch( page ) {
       case 0: sprintf(s_param, "%s/GAME_PARAM.SFO", subfolder); break;
       case 1: sprintf(s_param, "%s/VIDEO_PARAM.SFO", subfolder); break;
       case 2: sprintf(s_param, "%s/AUDIO_PARAM.SFO", subfolder); break;
@@ -1418,7 +1410,25 @@ void MEDIA(int page, int mode) { // Media Preview
          CONTENT = 1;
          
          /// ICON0.PNG
-         icon0 = (VlfPicture)vlfGuiAddPictureFile(s_icon0, 35, 100); // 20 from left, 100 from top (img is 200x200)
+         switch( page ) {
+            case 0: sprintf(s_icon0, "%s/GAME_ICON0.PNG", subfolder); break;
+            case 1: sprintf(s_icon0, "%s/VIDEO_ICON0.PNG", subfolder); break;
+            case 2: sprintf(s_icon0, "%s/AUDIO_ICON0.PNG", subfolder); break;
+            case 3: sprintf(s_icon0, "resources/UPDATE_ICON0.PNG"); break;
+         } 
+		 
+		 if( DoesFileExist(s_icon0) ) {
+            icon0 = (VlfPicture)vlfGuiAddPictureFile(s_icon0, 35, 100); // 20 from left, 100 from top (img is 200x200)
+			
+         } else { // not found (some discs don't have any)
+            switch( page ) { // use defaults
+              case 0: sprintf(s_icon0, "tex_default_game_icon"); break; // in system_plugin rco
+              case 1: sprintf(s_icon0, "tex_default_video_icon"); break; // in system_plugin rco
+              case 2: sprintf(s_icon0, "tex_default_music_icon"); break; // in system_plugin rco
+			  case 3: sprintf(s_icon0, "tex_default_icon"); break; // in screenshot_plugin rco
+            } icon0 = vlfGuiAddPictureResource(page == 3 ? "screenshot_plugin" : "system_plugin", s_icon0, 35, 100); // 20 from left, 100 from top (img is 200x200)
+         } 
+         
          
          /// Title + ID + version
          SceUID fd = sceIoOpen(s_param, PSP_O_RDONLY, 0);
@@ -1653,7 +1663,7 @@ void INFO() { // System Information
 void PVD() { // Primary Volume Descriptor
 
    int y = 30, t = 0;
-   char buf[128];
+   char buf[256];
    
    //// //// //// //// //// //// //// //// //// //// //// //// //// //// 
 
@@ -1895,7 +1905,7 @@ void MKI() { // Media Key Index
    memset(text,0,sizeof(text)); // clear
    for(i = 0, j = 0x10; i <= k_MKI[0xC] && t < vlf_text_items; i++, j+=0x18) { // loop entries
       if( k_MKI[j+7] == 0x80 ) { 
-         sprintf(text, "%s%02X %02X %02X %02X  %02X %02X %02X %02X     %s\n", text, k_MKI[j], k_MKI[j+1], k_MKI[j+2], k_MKI[j+3], k_MKI[j+4], k_MKI[j+5], k_MKI[j+6], k_MKI[j+7], PrintKeyDetail(k_MKI[j])); 
+         snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X  %02X %02X %02X %02X     %s\n", k_MKI[j], k_MKI[j+1], k_MKI[j+2], k_MKI[j+3], k_MKI[j+4], k_MKI[j+5], k_MKI[j+6], k_MKI[j+7], PrintKeyDetail(k_MKI[j])); 
       }
    } text[strlen(text) - 1] = '\0';
    vlf_texts[++t] = vlfGuiAddText(50, y+=30, text); // 
@@ -1933,15 +1943,20 @@ void DKI() { // Device Key Index
    vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2, 45, "Device Key Index  (%d Entries)", main_entries);
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
    
+   //int textwidth = 0;
+   //vlfGuiGetTextSize(vlf_texts[t], textwidth, NULL);
+   icon = vlfGuiAddPictureResource("system_plugin_fg.rco", "tex_hold", 480/2 - 150, 50);
+   //VlfShadowedPicture test = vlfGuiAddShadowedPictureResource("system_plugin_fg.rco", "tex_hold", "tex_hold_shadow", 480/2 - 148, 30, 0, 0, 0); //char *rco, char *pic, char *shpic, int x, int y, int sh_offsx, int sh_offsy, int shadow_before
+   
    
    /// Entries
    char text[2048] = {0};
    memset(text,0,sizeof(text)); // clear
    for(i = 0, j = 0x8; i < main_entries && t < vlf_text_items; i++, j+=0x8) { // loop entries
       if( k_DKI[j+7] == 0x80 /*&& (k_DKI[j] & 0xF0) != 0x30 && (k_DKI[j] & 0xF0) != 0x40*/ ) { // only print if its known media (and not unknown 0x30 or 0x40 type)
-         sprintf(text, "%s%02X %02X %02X %02X  %02X %02X %02X %02X   %s\n", text, k_DKI[j], k_DKI[j+1], k_DKI[j+2], k_DKI[j+3], k_DKI[j+4], k_DKI[j+5], k_DKI[j+6], k_DKI[j+7], PrintKeyDetail(k_DKI[j])); 
+         snprintf(text + strlen(text), 2048 - strlen(text), "%02X %02X %02X %02X  %02X %02X %02X %02X     %s\n", k_DKI[j], k_DKI[j+1], k_DKI[j+2], k_DKI[j+3], k_DKI[j+4], k_DKI[j+5], k_DKI[j+6], k_DKI[j+7], PrintKeyDetail(k_DKI[j])); 
       }
-   } text[strlen(text) - 1] = '\0';
+   } if( strlen(text) >= 1) text[strlen(text)-1] = '\0';
    vlf_texts[++t] = vlfGuiAddText(60, 80, text);
    vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
    if( main_entries > 9 ) // aka more than 9 rows then add scrollfield
@@ -2817,10 +2832,30 @@ int app_main(int argc, char *argv[]) {
       
    vlfGuiSystemSetup(1, 1, 1);
 
-   //vlfGuiSetBackgroundPlane(0xFF000000); // black as initial background color   -> if not set here the system defaults to reading from flash0 bmp but that doesn't work for some CFWs ?!
+   //vlfGuiSetBackgroundPlane(0xFF000000); // black as initial background color
     
-   SetTitle("ps3scan_plugin.rco", "tex_infobar_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   
+   //SetTitle("ps3scan_plugin.rco", "tex_infobar_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   
    //SetTitle("sysconf_plugin", "tex_bar_init_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   // icon not working either for some CFWs
+   //SetTitle("dd_helper.rco", "tex_folder", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);   
+   SetTitle("", "", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);  
+
+   /*************** 24 x 24 ***************************************
+     hexagon        "ps3scan_plugin.rco", "tex_infobar_icon"
+     egg            "sysconf_plugin", "tex_bar_init_icon"
+     usb            "sysconf_plugin", "tex_bar_usb_icon"
+	 
+     questionmark   "video_plugin_videotoolbar.rco", "tex_help_bar_icon"
+	 folder         "dd_helper.rco", "tex_folder"
+	 
+	 update         "update_plugin.rco", "tex_update_icon"
+	 movie          "msvideo_main_plugin.rco", "title_icon"
+	 music          "music_browser_plugin.rco", "music_tex_bar_music"
+
+     - - - - - - - - - - - - - - - - - -
+
+	 key (unaligned)         "system_plugin_fg.rco", "tex_hold"
+	 
+   *******************************************************/
 
    //vlfGuiAddEventHandler(PSP_CTRL_START, -1, OnUsbToggle, NULL); // TODO (interfers with dumping)
    vlfGuiAddEventHandler(PSP_CTRL_SELECT, -1, OnChangeBackground, NULL);

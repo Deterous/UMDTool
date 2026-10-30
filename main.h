@@ -115,6 +115,7 @@ VlfPicture titlepicture = NULL;
 
 VlfPicture logo = NULL;
 VlfPicture umdicon = NULL;
+VlfPicture icon = NULL;
 VlfPicture icon0 = NULL;
 VlfPicture button = NULL;
 VlfText str_status1 = NULL;
