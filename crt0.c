@@ -23,18 +23,11 @@
 #include <string.h>
 #include <vlf.h>
 
-#include "prx/intraFont_prx.h"
-#include "prx/vlf_prx.h"
-#include "prx/iop_prx.h"
-
 #include "res/logo_png.h"
-//#include "res/logo_part_png.h"
+#include "res/tex_bar_umd_custom_png.h"
 #include "res/icon_game_png.h"
 #include "res/icon_video_png.h"
 #include "res/icon_audio_png.h"
-#include "res/game_icon0_png.h"
-#include "res/video_icon0_png.h"
-#include "res/audio_icon0_png.h"
 #include "res/update_icon0_png.h"
 
 extern int app_main(int argc, char *argv[]); // main.c
@@ -54,7 +47,7 @@ int SetupCallbacks(void) {
          return 0;
       }
       
-      int power_callback(int unknown, int pwrflags, void* args) {
+      /* int power_callback(int unknown, int pwrflags, void* args) {
          if (pwrflags & PSP_POWER_CB_POWER_SWITCH || pwrflags & PSP_POWER_CB_SUSPENDING) {
             //suspended = 1; // true
          }
@@ -66,7 +59,7 @@ int SetupCallbacks(void) {
          }
 
          return 0;
-      } 
+      } */
       
       SceUID exitCallbackID = sceKernelCreateCallback("Exit Callback", exit_callback, NULL); // register
       sceKernelRegisterExitCallback(exitCallbackID);
@@ -99,7 +92,7 @@ void ExtractResource(char *path, char *buf, int size) {
    }
 }
 
-void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *argp) {
+/*void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *argp) {
    SceUID mod, out;
 
    sceIoRemove(path);
@@ -111,9 +104,12 @@ void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *
    mod = sceKernelLoadModule(path, 0, NULL);
    mod = sceKernelStartModule(mod, args, argp, NULL, NULL);
    sceIoRemove(path);
-}
+}*/
 
 int start_thread(SceSize args, void *argp) {
+
+   SetupCallbacks();
+
    char *path = (char *)argp;
    int last_trail = -1;
    int i;
@@ -138,36 +134,19 @@ int start_thread(SceSize args, void *argp) {
    sceIoMkdir("resources", 0777); // if not there yet
    
    ExtractResource("resources/logo.png", (void *)logo_png, logo_png_size);
-   //ExtractResource("resources/logo_part.png", (void *)logo_part_png, logo_part_png_size);
+   ExtractResource("resources/tex_bar_umd_custom.png", (void *)tex_bar_umd_custom_png, tex_bar_umd_custom_png_size);
    
    ExtractResource("resources/icon_game.png", (void *)icon_game_png, icon_game_png_size);
    ExtractResource("resources/icon_video.png", (void *)icon_video_png, icon_video_png_size);
    ExtractResource("resources/icon_audio.png", (void *)icon_audio_png, icon_audio_png_size);
    
-   ExtractResource("resources/GAME_ICON0.PNG", (void *)GAME_ICON0_PNG, GAME_ICON0_PNG_size);
-   ExtractResource("resources/VIDEO_ICON0.PNG", (void *)VIDEO_ICON0_PNG, VIDEO_ICON0_PNG_size);
-   ExtractResource("resources/AUDIO_ICON0.PNG", (void *)AUDIO_ICON0_PNG, AUDIO_ICON0_PNG_size);
+   //ExtractResource("resources/GAME_ICON0.PNG", (void *)GAME_ICON0_PNG, GAME_ICON0_PNG_size); // could repalce those with  vlfGuiAddPictureResource("system_plugin", "tex_default_game_icon.png", ..
+   //ExtractResource("resources/VIDEO_ICON0.PNG", (void *)VIDEO_ICON0_PNG, VIDEO_ICON0_PNG_size); // ..
+   //ExtractResource("resources/AUDIO_ICON0.PNG", (void *)AUDIO_ICON0_PNG, AUDIO_ICON0_PNG_size); // ..
    ExtractResource("resources/UPDATE_ICON0.PNG", (void *)UPDATE_ICON0_PNG, UPDATE_ICON0_PNG_size);
    
-   LoadStartModuleBuffer("iop.prx", (void *)iop_prx, iop_prx_size, args, argp);
-   LoadStartModuleBuffer("intraFont.prx", (void *)intraFont_prx, intraFont_prx_size, args, argp);
-   LoadStartModuleBuffer("vlf.prx", (void *)vlf_prx, vlf_prx_size, args, argp);
-      
    vlfGuiInit(15000, app_main);
    
    return sceKernelExitDeleteThread(0);
-}
-
-
-int module_start(SceSize args, void *argp) {
-   SetupCallbacks();
-   
-   SceUID thid = sceKernelCreateThread("start_thread", start_thread, 0x10, 0x4000, 0, NULL);
-   if (thid < 0)
-      return thid;
-
-   sceKernelStartThread(thid, args, argp);
-   
-   return 0;
 }
 

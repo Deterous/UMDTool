@@ -4,6 +4,6 @@
 
 /* Contents of file logo.png */
 extern const long int logo_png_size;
-extern const unsigned char logo_png[15747];
+extern const unsigned char logo_png[17903];
 
 #endif    /* __logo_png_h_included */

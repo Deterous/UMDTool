@@ -1,0 +1,4 @@
+# Keep GCC's init/fini support, but use VLF's explicit module_start/thread entry.
+# This overrides only the crt0_prx.o selection in PSPSDK's prxspecs.
+*startfile:
+crti%O%s crtbegin%O%s

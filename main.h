@@ -80,7 +80,7 @@ typedef struct __attribute__((packed)) {
 
  
 int OnBackToMainMenu(int enter);
-int OnErrorExit();
+int OnErrorExit(int);
 
 int OnCheck(int enter);
 int OnBackToDumpMenu(int enter);
@@ -89,10 +89,12 @@ int OnDumpMenuSelect(int select);
 int OnMediaNext(void *param);
 int OnMediaPrev(void *param);
 
+int OnMkiChangePage(void *param);
+
 void ResetScreen();
 void DumpMenu_Summary();
-void DumpMenu();
-void MainMenu();
+void DumpMenu(int);
+void MainMenu(int);
 
 void DumpInProgress();
 void DumpSuccess();
@@ -114,8 +116,8 @@ VlfText titletext = NULL;
 VlfPicture titlepicture = NULL;
 
 VlfPicture logo = NULL;
-VlfPicture logo_part = NULL;
 VlfPicture umdicon = NULL;
+VlfPicture icon = NULL;
 VlfPicture icon0 = NULL;
 VlfPicture button = NULL;
 VlfText str_status1 = NULL;
@@ -138,7 +140,6 @@ VlfText vlf_text_description = NULL;
 VlfText vlf_progresstext = NULL;
 VlfText vlf_progresspercent = NULL;
 
-//VlfPicture vlf_picture = NULL;
 VlfProgressBar vlf_progressbar = NULL;
 VlfShadowedPicture left = NULL;
 VlfShadowedPicture right = NULL;
