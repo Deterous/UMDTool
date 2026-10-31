@@ -74,7 +74,7 @@ char u_title[256] = "", u_id[16] = "", u_version[8] = "";
 int flag_musicvideo = 0; // not used in kernel.c
 int flag_init = 0, flag_prepare = 0, flag_validate = 0, flag_getinfo = 0, flag_read_pvd = 0, flag_read_spk = 0, flag_patch_spock9 = 0, flag_dump_umd = 0, flag_content = 0, flag_read_pfi = 0, flag_dump_pfi = 0, flag_dump_pvd = 0, flag_read_mki = 0, flag_dump_mki = 0, flag_reset = 0, flag_exit = 0, flag_sfo = 0; // used in kernel.c
 
-int background = 0; // current vlf background color (01-12.bmp / 13-27.bmp)
+int background = -1; // current vlf background color (01-12.bmp / 13-27.bmp)
 
 int media_page = 0; // Game, Video, Audio or Update page
 int mki_page = 0;   // MKI
@@ -2033,6 +2033,8 @@ void PFI() { // Physical Format Information
 
 int OnChangeBackground() {
    
+   // vlfGuiSetBackgroundPlane(0xFF000000); // black
+   
    /// random from 01-12.bmp
    /*int new = -1;
    static int no = -1;
@@ -2044,8 +2046,8 @@ int OnChangeBackground() {
    // SetBackgroundColor(no); // workaround via reading from flash0 and setting with buffer manually
    */
       
-   /// 01-12.bmp & 13-27.bmp
-   static int max = 30;
+   /// 01-12.bmp & 13-27.bmp in order
+   /*static int max = 30;
    background++;
    if( background > max ) 
       background = 1;
@@ -2054,8 +2056,24 @@ int OnChangeBackground() {
       background = 1;
       vlfGuiSetBackgroundIndex(1);
       max = 12; 
-   }
-      
+   }*/
+   
+   /// 01-12.bmp & 13-27.bmp in order + 0 = Black
+   static int max = 30;
+   background++; // initial value -1 so that black is first when pressing select
+   if( background > max ) 
+      background = 0;
+   if( background == 0 ) 
+      vlfGuiSetBackgroundPlane(0xFF000000); // black
+   else {
+      int ret = vlfGuiSetBackgroundIndex(background);
+      if( ret < 0 ) { // errors when 13-27 on 1000 model
+         vlfGuiSetBackgroundPlane(0xFF000000); // black
+         background = 0;
+         max = 12;
+      }
+   } 
+   
    /// totally random (but single color)
    //vlfGuiSetBackgroundPlane(rand()); // 0xXXBBGGRR
    
