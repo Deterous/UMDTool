@@ -772,7 +772,11 @@ void DumpSuccess() {
    vlf_texts[++t] = (VlfText)vlfGuiAddText(x, y, "Success!");
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
    
-   vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+30, "CRC32: %08X", k_crc32);
+   vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+30, "%s%s%s.iso", k_targetpath, k_targetname, k_media_format_version ? (k_first_lba ? "_vol1" : "_vol0") : "");
+   vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
+   vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
+   
+   vlf_texts[++t] = (VlfText)vlfGuiAddTextF(x, y+50, "CRC32: %08X", k_crc32);
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
    vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
          
@@ -3285,18 +3289,16 @@ int app_main(int argc, char *argv[]) {
 					  
 					  if( flag_content == DONE && flag_sfo == DONE ) {
 						 STATUS_UMD = 2; // ALL done!
-						 /*if( u_title[0] != 0 )*/ sprintf(textbuffer1, "'%s'", u_title); 
-						 //if( u_id[0] != 0 ) sprintf(textbuffer2, "%s v%s", u_id, u_version); // otherwise Media & Region still                  
+						 sprintf(textbuffer1, "%s", u_title); 
+						 if( strlen(textbuffer1) > 40 ) { // shorten if too long
+							 strcpy(textbuffer1 + 36, " ...\0");
+						 }
 						 sprintf(swapbuffer, "Waiting.."); // for swap disc page
 					  }
 	   
 				   } else if( flag_validate == ERROR ) {
-					  //if( k_media ) { // OFW fix (auto umdman restart after patch would be better)
-						  
-					  //} else {
-						  sprintf(textbuffer1, "Unsupported region disc!"); // but region mismatch
-						  sprintf(swapbuffer, "Unsupported region disc!"); // but region mismatch
-					  //}
+					  sprintf(textbuffer1, "Unsupported region disc!"); // but region mismatch
+					  sprintf(swapbuffer, "Unsupported region disc!"); // but region mismatch
 					  
 				   } else { // still working
 					  sprintf(textbuffer1, "Validating..");

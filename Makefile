@@ -8,7 +8,7 @@ ASFLAGS = $(CFLAGS) -c
 
 LIBDIR = lib
 LDFLAGS = -specs=lib/vlf-startup.specs
-LIBS = -lvlf -lpng -lz -lm -lpspgum -lpspgu -lpspexploit -lpsprtc -lpspumd -lgcc -lpsppower -lpsprtc -lpspreg -lpsputility
+LIBS = -lvlf -lpng -lz -lm -lpspgum -lpspgu -lpspexploit -lpsprtc -lpspumd -lgcc -lpsppower -lpspreg -lpsputility
 
 PSP_FW_VERSION = 100
 
