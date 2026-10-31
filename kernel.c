@@ -26,7 +26,7 @@
 
 //#define DEBUG
 
-enum { // redundant (in main.h)
+enum { // (copy from main.h)
    NOTRUN,
    START,
    PATCH,
@@ -250,7 +250,6 @@ int getData(int lba, int size, unsigned char *retbuf) { // max of 4 Sectors like
 }
 
 int extractFile(char *src, char *dest) {
-   
    #ifdef DEBUG
    //sprintf(debugbuffer1, "%s", src); 
    #endif
@@ -397,7 +396,6 @@ int extractFile(char *src, char *dest) {
    return 0;
 }
 
-//uint32_t crc32_table[256];
 static const uint32_t crc32_table[256] = {
   0x00000000, 0x77073096, 0xee0e612c, 0x990951ba,
   0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3,
@@ -473,17 +471,6 @@ void crc32_init(crc32_ctx *ctx) {
     ctx->value = 0xFFFFFFFFu;
 }
 
-/*void crc32_init_table(void) {
-    for (uint32_t i = 0; i < 256; i++) {
-        uint32_t crc = i;
-        for (int j = 0; j < 8; j++) {
-            if (crc & 1) {
-                crc = (crc >> 1) ^ 0xEDB88320U; // POLYNOMIAL
-            } else crc >>= 1;
-        } crc32_table[i] = crc;
-    }
-}*/
-
 void crc32_update(crc32_ctx *ctx, const void *data, size_t len) {
     const uint8_t *p = (const uint8_t *)data;
     uint32_t crc = ctx->value;
@@ -498,6 +485,7 @@ void crc32_update(crc32_ctx *ctx, const void *data, size_t len) {
 uint32_t crc32_final(crc32_ctx *ctx) {
     return ctx->value ^ 0xFFFFFFFFu;
 }
+
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -514,20 +502,20 @@ void GetDiscInfo() {
       #ifdef DEBUG
       sprintf(debugbuffer2, "ERR sceUmdManGetDiscInfo4VSH 0x%08X", ret); 
       #endif
-	  flag_getinfo = ERROR;
-	  return;
-	  
+     flag_getinfo = ERROR;
+     return;
+     
    } else { // Success
       k_media = k_discInfo.uiMediaType;
       k_region = k_discInfo.uiRegionId;
       #ifdef DEBUG
       sprintf(debugbuffer2, "Media 0x%X, Region 0x%X", k_discInfo.uiMediaType, k_discInfo.uiRegionId); 
       #endif
-	  
-	  if( k_media == 0 && k_region == 0 ) { // something is wrong
-		 flag_getinfo = ERROR;
-	     return;
-	  }
+     
+     if( k_media == 0 && k_region == 0 ) { // something is wrong
+       flag_getinfo = ERROR;
+        return;
+     }
    }
   
    /// media format
@@ -552,7 +540,7 @@ void GetDiscInfo() {
   
    flag_getinfo = DONE;
 }
-	
+   
 void ValidateUMD() {
   flag_validate = INPROGRESS;  
   
@@ -643,32 +631,11 @@ void ReadPVD() {
     memcpy(pvd_VolumeCreationDateTime, &xfer1[813], 17);
     memcpy(pvd_ApplicationUsed, &xfer1[883], 512);
     
+	
     /// Creation Date
     sprintf(k_pvd_date, "%c%c%c%c-%c%c-%c%c", pvd_VolumeCreationDateTime[0], pvd_VolumeCreationDateTime[1], pvd_VolumeCreationDateTime[2], pvd_VolumeCreationDateTime[3], pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5], pvd_VolumeCreationDateTime[6], pvd_VolumeCreationDateTime[7]);
     sprintf(k_pvd_datetime, "%c%c%c%c-%c%c-%c%c %c%c:%c%c", pvd_VolumeCreationDateTime[0], pvd_VolumeCreationDateTime[1], pvd_VolumeCreationDateTime[2], pvd_VolumeCreationDateTime[3], pvd_VolumeCreationDateTime[4], pvd_VolumeCreationDateTime[5], pvd_VolumeCreationDateTime[6], pvd_VolumeCreationDateTime[7], pvd_VolumeCreationDateTime[8], pvd_VolumeCreationDateTime[9], pvd_VolumeCreationDateTime[10], pvd_VolumeCreationDateTime[11]);
-    
-    
-    /* strtok doesn't return empty tokens. sadly there are movies like this -> "FUN W DICK N JANE         ||0002"  
-    /// Title ID
-    char *token = strtok(pvd_ApplicationUsed, "|"); 
-    sprintf(k_pvd_titleid, "%s", token); 
-    for(i = strlen(k_pvd_titleid); i > 0; i--) { // additionally cut trailing whitespaces in title-"ID" (movies love to do that)
-      if(k_pvd_titleid[i] == 0x20 || k_pvd_titleid[i] == 0)
-         k_pvd_titleid[i] = 0;
-      else break;
-    }
-    
-    // if( pvd_ApplicationUsed[0x1A] == '|' ) { // this means title-"ID" is maximum size which results in an empty "KEY" -> eg: "FUN W DICK N JANE         ||0002"
       
-    /// "Key" (confirmed NOT empty)
-    token = strtok(NULL, "|");
-    sprintf(k_pvd_key, "%s", token);
-    
-    /// Category
-    token = strtok(NULL, " ");
-    sprintf(k_pvd_cat, "%s", token);
-    */
-    
     
     /// TITLE
     i = 0, j = 0;
@@ -681,12 +648,14 @@ void ReadPVD() {
       else break;
     }
     
+	
     /// KEY
     i++, j = 0;
     while( pvd_ApplicationUsed[i] != '|') {
       k_pvd_key[j++] = pvd_ApplicationUsed[i++];
     }
     
+	
     /// CAT
     i++, j = 0;
     while( pvd_ApplicationUsed[i] != ' ') {
@@ -705,6 +674,7 @@ void ReadPVD() {
     flag_read_pvd = ERROR;
     return; //goto IdleLoop;
   }
+  
   //////////////
 
   flag_read_pvd = DONE;
@@ -793,118 +763,120 @@ void GetContent() {
 }
   
 void ReadMki() {
-  flag_read_mki = INPROGRESS;
+   flag_read_mki = INPROGRESS;
   
-  unsigned char *MKI = _sceUmdManSPKGetMKI(); 
-  if( MKI != NULL ) { 
-    #ifdef DEBUG
-    //sprintf(debugbuffer2, "ERR _sceUmdManSPKGetMKI 0x%08X", ret); 
-    //sprintf(debugbuffer3, "MKI Entries %d, Partitions %d", MKI[0xC], MKI[0x2]+1); 
-    #endif
+   unsigned char *MKI = _sceUmdManSPKGetMKI(); 
+   if( MKI != NULL ) { 
+      #ifdef DEBUG
+      //sprintf(debugbuffer2, "ERR _sceUmdManSPKGetMKI 0x%08X", ret); 
+      //sprintf(debugbuffer3, "MKI Entries %d, Partitions %d", MKI[0xC], MKI[0x2]+1); 
+      #endif
     
-    /** format_ver *******
-    00 00 00 00   - ver 0
-    00 00 01 00   - ver 1
-    00 01 00 00   - ver 2
+      /** format_ver ***************
+       00 00 00 00   - ver 0
+       00 00 01 00   - ver 1
+       00 01 00 00   - ver 2
     
-    if( mki_version & 0x10000) != 0
-      return "ver 1"
-    if (mki_version & 0x100) != 0
-      return "ver 2"
-    *********************/
-    #ifdef DEBUG
-    sprintf(debugbuffer3, "MKI Entries %d, Format %d", MKI[0xC], MKI[0x1] ? 2 : (MKI[0x2] ? 1 : 0)); 
-    #endif
-    memcpy(&k_MKI, MKI, sizeof(k_MKI)); // copy to my array for use in menu
+       if( mki_version & 0x10000) != 0
+         return "ver 1"
+	   
+       if (mki_version & 0x100) != 0
+         return "ver 2"
+      ******************************/
+      #ifdef DEBUG
+      sprintf(debugbuffer3, "MKI Entries %d, Format %d", MKI[0xC], MKI[0x1] ? 2 : (MKI[0x2] ? 1 : 0)); 
+      #endif
+      memcpy(&k_MKI, MKI, sizeof(k_MKI)); // copy to my array for use in menu
     
     
-    /// Multi-Partition stuff
-    if( k_MKI[0x2] /* k_media_format_version */  ) { // two partitions
-      int offset = 0x10 + k_MKI[0xC] * 0x18 + 0x10; // skip header + skip Entries + skip key 
-      k_sectors_vol0 = *(int*)&k_MKI[offset];
-      k_sectors_vol1 = k_sectors - k_sectors_vol0;
-    }
-	
-	flag_read_mki = DONE;
-	return;
-  }
-  flag_read_mki = ERROR;
+      /// Multi-Partition stuff
+      if( k_MKI[0x2] /* k_media_format_version */  ) { // two partitions
+        int offset = 0x10 + k_MKI[0xC] * 0x18 + 0x10; // skip header + skip Entries + skip key 
+        k_sectors_vol0 = *(int*)&k_MKI[offset];
+        k_sectors_vol1 = k_sectors - k_sectors_vol0;
+      }
+   
+      flag_read_mki = DONE;
+      return;
+   }
+   
+   flag_read_mki = ERROR;
 }
 
 void DumpMki() {
-  flag_dump_mki = INPROGRESS;
+   flag_dump_mki = INPROGRESS;
     
-  if( flag_read_mki == DONE ) {
-    char mkitarget[256] = {0};
-    if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0) {
-      sprintf(mkitarget, "ms0:/%s_%s_MKI.bin", k_pvd_titleid, k_pvd_key);
-    } else sprintf(mkitarget, "ms0:/MKI.bin"); 
+   if( flag_read_mki == DONE ) {
+      char mkitarget[256] = {0};
+      if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0) {
+        sprintf(mkitarget, "ms0:/%s_%s_MKI.bin", k_pvd_titleid, k_pvd_key);
+      } else sprintf(mkitarget, "ms0:/MKI.bin"); 
     
-    SceUID fd = k_tbl->KernelIOOpen(mkitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
-    if (fd >= 0) {
-      //k_tbl->KernelIOWrite(fd, MKI, 0x800 * 8); // 0x800 is umd_sector_size
-      k_tbl->KernelIOWrite(fd, k_MKI, 0x800 * 8); // 0x800 is umd_sector_size
-      k_tbl->KernelIOClose(fd);
-	  flag_dump_mki = DONE;
-	  return;
-    } else flag_dump_mki = ERROR;
-  } else flag_dump_mki = ERROR;
+      SceUID fd = k_tbl->KernelIOOpen(mkitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
+      if (fd >= 0) {
+        //k_tbl->KernelIOWrite(fd, MKI, 0x800 * 8); // 0x800 is umd_sector_size
+        k_tbl->KernelIOWrite(fd, k_MKI, 0x800 * 8); // 0x800 is umd_sector_size
+        k_tbl->KernelIOClose(fd);
+       flag_dump_mki = DONE;
+       return;
+      } else flag_dump_mki = ERROR;
+   } else flag_dump_mki = ERROR;
 }
 
 void ReadPfi() {
-  flag_read_pfi = INPROGRESS;
+   flag_read_pfi = INPROGRESS;
  
-  int ret;   
-  unsigned char PFI[2064] = {};
+   int ret;   
+   unsigned char PFI[2064] = {};
   
-  PFI[9] = 8; // Allocation length
-  ret = _sceUmdExecReadUMDStructureCmd(_sceUmdManGetUmdDrive(0), PFI, &PFI[12]);
-  if( ret < 0 ) {
-	  flag_read_pfi = ERROR;
-	  return;
-  }
+   PFI[9] = 8; // Allocation length
+   ret = _sceUmdExecReadUMDStructureCmd(_sceUmdManGetUmdDrive(0), PFI, &PFI[12]);
+   if( ret < 0 ) {
+      flag_read_pfi = ERROR;
+      return;
+   }
   
-  #ifdef DEBUG
-  sprintf(debugbuffer2, "_sceUmdExecReadUMDStructureCmd() = 0x%08x", ret); 
-  #endif
+   #ifdef DEBUG
+   sprintf(debugbuffer2, "_sceUmdExecReadUMDStructureCmd() = 0x%08x", ret); 
+   #endif
   
-  memcpy(&k_PFI, &PFI[16], sizeof(k_PFI)-16); // copy to my array for use in menu
+   memcpy(&k_PFI, &PFI[16], sizeof(k_PFI)-16); // copy to my array for use in menu
   
-  flag_read_pfi = DONE;
+   flag_read_pfi = DONE;
 }
 
 void DumpPfi() {
-  flag_dump_pfi = INPROGRESS;
+   flag_dump_pfi = INPROGRESS;
   
-  if( flag_read_pfi == DONE ) {
+   if( flag_read_pfi == DONE ) {
     
-    char pfitarget[256] = {0};
-    if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) {
-      sprintf(pfitarget, "ms0:/%s_%s_PFI.bin", k_pvd_titleid, k_pvd_key);
-    } else sprintf(pfitarget, "ms0:/PFI.bin"); 
+      char pfitarget[256] = {0};
+      if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) {
+         sprintf(pfitarget, "ms0:/%s_%s_PFI.bin", k_pvd_titleid, k_pvd_key);
+      } else sprintf(pfitarget, "ms0:/PFI.bin"); 
       
       
-    SceUID fd = k_tbl->KernelIOOpen(pfitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
-    if (fd >= 0) {
-      // k_tbl->KernelIOWrite(fd, &PFI[16], 0x800); // 0x800 is umd_sector_size
-      k_tbl->KernelIOWrite(fd, &k_PFI, 0x800); // 0x800 is umd_sector_size
-      k_tbl->KernelIOClose(fd);
-	  flag_dump_pfi = DONE;
-	  return;
-    } flag_dump_pfi = ERROR;
-  } flag_dump_pfi = ERROR;
+      SceUID fd = k_tbl->KernelIOOpen(pfitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
+      if (fd >= 0) {
+         // k_tbl->KernelIOWrite(fd, &PFI[16], 0x800); // 0x800 is umd_sector_size
+         k_tbl->KernelIOWrite(fd, &k_PFI, 0x800); // 0x800 is umd_sector_size
+         k_tbl->KernelIOClose(fd);
+         flag_dump_pfi = DONE;
+         return;
+      } flag_dump_pfi = ERROR;
+   } flag_dump_pfi = ERROR;
 }
  
 void ReadSpock45() {
-  flag_read_spk = INPROGRESS;
+   flag_read_spk = INPROGRESS;
   
-  //_sceUmdManSPKRestart(0xB0);
-  //memcpy(k_spk1, _get_spock1_outbuf(), 0x1C);
+   //_sceUmdManSPKRestart(0xB0);
+   //memcpy(k_spk1, _get_spock1_outbuf(), 0x1C);
   
-  memcpy(k_spk4, _get_spock4_outbuf(), 0x8);
-  memcpy(k_spk5, _get_spock5_outbuf(), 0x10);
+   memcpy(k_spk4, _get_spock4_outbuf(), 0x8);
+   memcpy(k_spk5, _get_spock5_outbuf(), 0x10);
   
-  flag_read_spk = DONE;
+   flag_read_spk = DONE;
 }
 
 void PatchSpock9() {
@@ -944,15 +916,13 @@ void DumpDisc() {
   /// getting interrupt state flag..
   ret = _sceUmdManGetIntrStateFlag();
   if ((ret & 4) != 0) { // failed
-    //printf("FAIL: sceUmdManGetIntrStateFlag = 0x%08x\n", ret);
     #ifdef DEBUG
     sprintf(debugbuffer2, "sceUmdManGetIntrStateFlag = 0x%08x", ret); 
     #endif
-    //return -1;
     flag_dump_umd = ERROR;
     k_error = ret;
     return; //goto IdleLoop;
-  } //else printf("DONE: sceUmdManGetIntrStateFlag = 0x%08x\n", ret);
+  }
   #ifdef DEBUG
   sprintf(debugbuffer2, "sceUmdManGetIntrStateFlag = 0x%08x", ret); 
   #endif
@@ -985,10 +955,8 @@ void DumpDisc() {
   sprintf(debugbuffer3, "ENDSECTOR = 0x%X", ENDSECTOR);
   #endif
   
-
   memset(&ata_params, 0, sizeof(AtaParams));
   ata_params.len = 4;
-  
   
   sprintf(k_target, "%s%s%s.iso", k_targetpath, k_targetname, k_media_format_version ? (k_first_lba ? "_vol1" : "_vol0") : "");
   sprintf(k_temptarget, "%s%s.part", k_targetpath, "UMD9660"); // will be renamed on success
@@ -1009,34 +977,33 @@ void DumpDisc() {
   
   crc32_ctx ctx;
   crc32_init(&ctx);
-	
+   
   int mode = 0b010; // bit 0 enables xfer0, bit 1 enables xfer1, bit 2 enables xfer2
   u32 lba = 0;
   u32 steps = 1;
   k_sectors_dumped = 0;
 
   for (lba = k_first_lba; lba < ENDSECTOR; ) { // lba+=4
-       
     steps = 1; // only one sector 
     mode = 0b001; // use xfer0
     if( lba + 4 < ENDSECTOR ) { // we can dump 4 sectors in one go (which is max)
       steps = 4;
       mode = 0b010; // use xfer1
     }
-	
-	/************************************
-	  0b001 - xfer0 used
-	  0b010 - xfer1 used
-	  0b100 - xfer2 used
-	  0b011 - xfer0 and xfer1 used
-	  0b101 - xfer0 and xfer2 used
-	  0b110 - xfer1 and xfer2 used
-	  0b111 - xfer0, xfer1 and xfer2 used
-	*************************************/
-	
-	ata_params.lba = lba;
+   
+   /************************************
+     0b001 - xfer0 used
+     0b010 - xfer1 used
+     0b100 - xfer2 used
+     0b011 - xfer0 and xfer1 used
+     0b101 - xfer0 and xfer2 used
+     0b110 - xfer1 and xfer2 used
+     0b111 - xfer0, xfer1 and xfer2 used
+   *************************************/
+   
+    ata_params.lba = lba;
     ata_params.len = steps;
-	
+   
     k_sectors_dumped += steps;
     
     if( flag_dump_umd == ABORT || flag_dump_umd == ERROR ) {
@@ -1072,15 +1039,18 @@ void DumpDisc() {
          return; //goto IdleLoop;
       }
     }
+	
     if( steps == 1 ) {
-		k_tbl->KernelIOWrite(fd, &xfer0, 0x800); // only write one sector
-		crc32_update(&ctx, &xfer0, 0x800);
-	}
+      k_tbl->KernelIOWrite(fd, &xfer0, 0x800); // only write one sector
+      crc32_update(&ctx, &xfer0, 0x800);
+    }
+	
     if( steps == 4 ) {
-		k_tbl->KernelIOWrite(fd, &xfer1, 0x2000);
-		crc32_update(&ctx, &xfer1, 0x2000);
-	}
-	lba += steps;
+      k_tbl->KernelIOWrite(fd, &xfer1, 0x2000);
+      crc32_update(&ctx, &xfer1, 0x2000);
+    }
+	
+    lba += steps;
   }
   k_tbl->KernelIOClose(fd);
   k_crc32 = crc32_final(&ctx);
@@ -1121,8 +1091,7 @@ void DumpDisc() {
     #ifdef DEBUG
     sprintf(debugbuffer3, "sceIoChstat 0x%08x", ret);
     #endif
-    
-    
+
   }
 
   /// rename "UMD9660.part" to final "xyz.iso" name (TODO - JP/CHINESE/RU etc chars)
@@ -1195,49 +1164,50 @@ void Reset() {
   flag_reset = DONE;
 }
   
+
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	
+   
 /** Main **/
 
 int k_thread(void) {
    int ret;   
       
-	/// Test Area ////////////////////////////
-	  
-/*   static u8 UC2_102[]  = {
-	  0xe4, 0x74, 0x69, 0x3f, 0xaa, 0x0d, 0x28, 0x05, 0x1d, 0x2e, 0xb6, 0x70, 0x71, 0x71, 0xcd, 0x72, 
-	  0x14, 0xeb, 0x41, 0xd5, 0x57, 0xaf, 0xa9, 0x23, 0x6c, 0x80, 0x2e, 0xf1, 0x50, 0xd6, 0x2d, 0x2e, 
-	  0xd5, 0x20, 0xa7, 0x0d, 0xf2, 0xf7, 0xb9, 0x15, 0x96, 0x42, 0x8d, 0xb6, 0xde, 0xa5, 0x44, 0x7f, 
-	  0x4f, 0x0a, 0x2b, 0xc9, 0x98, 0x76, 0x40, 0x86, 0x0e, 0x22, 0xee, 0x5d, 0x86, 0x08, 0x7c, 0x96, 
-	  0x92, 0x47, 0x0b, 0xdf, 0x59, 0xdc, 0x4c, 0x1f, 0x2e, 0x38, 0xf9, 0x2c, 0xe7, 0xb6, 0x68, 0x75, 
-	  0xb5, 0x9e, 0xd1, 0x0c, 0x9d, 0x84, 0xfa, 0x6a, 0x9c, 0x5e, 0x15, 0xfb, 0xfe, 0xae, 0x4c, 0xc7, 
-	  0x13, 0x1e, 0x83, 0x41, 0x7f, 0x74, 0x69, 0x83, 0xe0, 0xf6, 0x81, 0x24, 0xe6, 0x4a, 0x33, 0x65, 
-	  0x4d, 0x20, 0xc5, 0x8b, 0xba, 0x05, 0x53, 0xa6, 0x60, 0xbf, 0x7f, 0x83, 0x77, 0x3a, 0x09, 0x47, 
-	  0x52, 0x7d, 0xae, 0xd3, 0x0f, 0x53, 0x6a, 0x70, 0x00, 0x00, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00, 
-	  0xd3, 0x45, 0x6e, 0x24, 0xf4, 0x4d, 0x68, 0x7e, 0x4d, 0xd5, 0xe4, 0xa3, 0x3c, 0x2b, 0x6a, 0xce, 
-	  0x2f, 0xa0, 0x90, 0xdc, 0xc5, 0x7d, 0x50, 0xd8, 0x4d, 0x32, 0x86, 0x57, 0x7b, 0x49, 0x79, 0xe7, 
-	  0xff, 0xff, 0xff, 0xff, 0x01, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
-	  0x0f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
-	  0x1f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
-	  0x2f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
-	  0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
-	  0x4f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x0f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 
-	  0x1f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 0x2f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 
-	  0x3f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 0x4f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 
-	  0x0f, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x02, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x82, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x08, 0x02, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x20, 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x10, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x80, 0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	  0x00, 0x82, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00
-	};
+   /// Test Area ////////////////////////////
+     
+/* static u8 UC2_102[]  = {
+ 0xe4, 0x74, 0x69, 0x3f, 0xaa, 0x0d, 0x28, 0x05, 0x1d, 0x2e, 0xb6, 0x70, 0x71, 0x71, 0xcd, 0x72, 
+ 0x14, 0xeb, 0x41, 0xd5, 0x57, 0xaf, 0xa9, 0x23, 0x6c, 0x80, 0x2e, 0xf1, 0x50, 0xd6, 0x2d, 0x2e, 
+ 0xd5, 0x20, 0xa7, 0x0d, 0xf2, 0xf7, 0xb9, 0x15, 0x96, 0x42, 0x8d, 0xb6, 0xde, 0xa5, 0x44, 0x7f, 
+ 0x4f, 0x0a, 0x2b, 0xc9, 0x98, 0x76, 0x40, 0x86, 0x0e, 0x22, 0xee, 0x5d, 0x86, 0x08, 0x7c, 0x96, 
+ 0x92, 0x47, 0x0b, 0xdf, 0x59, 0xdc, 0x4c, 0x1f, 0x2e, 0x38, 0xf9, 0x2c, 0xe7, 0xb6, 0x68, 0x75, 
+ 0xb5, 0x9e, 0xd1, 0x0c, 0x9d, 0x84, 0xfa, 0x6a, 0x9c, 0x5e, 0x15, 0xfb, 0xfe, 0xae, 0x4c, 0xc7, 
+ 0x13, 0x1e, 0x83, 0x41, 0x7f, 0x74, 0x69, 0x83, 0xe0, 0xf6, 0x81, 0x24, 0xe6, 0x4a, 0x33, 0x65, 
+ 0x4d, 0x20, 0xc5, 0x8b, 0xba, 0x05, 0x53, 0xa6, 0x60, 0xbf, 0x7f, 0x83, 0x77, 0x3a, 0x09, 0x47, 
+ 0x52, 0x7d, 0xae, 0xd3, 0x0f, 0x53, 0x6a, 0x70, 0x00, 0x00, 0x00, 0x00, 0x60, 0x00, 0x00, 0x00, 
+ 0xd3, 0x45, 0x6e, 0x24, 0xf4, 0x4d, 0x68, 0x7e, 0x4d, 0xd5, 0xe4, 0xa3, 0x3c, 0x2b, 0x6a, 0xce, 
+ 0x2f, 0xa0, 0x90, 0xdc, 0xc5, 0x7d, 0x50, 0xd8, 0x4d, 0x32, 0x86, 0x57, 0x7b, 0x49, 0x79, 0xe7, 
+ 0xff, 0xff, 0xff, 0xff, 0x01, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
+ 0x0f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
+ 0x1f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
+ 0x2f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
+ 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x41, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 
+ 0x4f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x0f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 
+ 0x1f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 0x2f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 
+ 0x3f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 0x4f, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x80, 
+ 0x0f, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x02, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x82, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x08, 0x02, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x20, 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x10, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x80, 0x20, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 
+ 0x00, 0x82, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00
+};
 
 static u8 UC2_103[]  = {
   0x00, 0x08, 0x02, 0x02, 0x00, 0x00, 0x00, 0x00, 0x01, 0x10, 0x04, 0x04, 0x00, 0x00, 0x00, 0x00, 
@@ -1378,31 +1348,31 @@ static u8 UC2_106[]  = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 
-   int (*_sceIdStorageReadLeaf_orig)(u16, void*) = NULL;	
+   int (*_sceIdStorageReadLeaf_orig)(u16, void*) = NULL;   
    int _sceIdStorageReadLeaf_patched(u16 leaf, void* buf) {
-		if( leaf == 0x102 ) {
-			memcpy(buf, UC2_102, 512); // manually copy custom to destination buffer
-			return 0;
-		} else if( leaf == 0x103 ) {
-			memcpy(buf, UC2_103, 512); // manually copy custom to destination buffer
-			return 0;
-		} else if( leaf == 0x104 ) {
-			memcpy(buf, UC2_104, 512); // manually copy custom to destination buffer
-			return 0;
-		} else if( leaf == 0x105 ) {
-			memcpy(buf, UC2_105, 512); // manually copy custom to destination buffer
-			return 0;
-		} else if( leaf == 0x106 ) {
-			memcpy(buf, UC2_106, 512); // manually copy custom to destination buffer
-			return 0;
-		} 
-		return _sceIdStorageReadLeaf_orig(leaf, buf); // passthrough otherwise
-	}  
+      if( leaf == 0x102 ) {
+         memcpy(buf, UC2_102, 512); // manually copy custom to destination buffer
+         return 0;
+      } else if( leaf == 0x103 ) {
+         memcpy(buf, UC2_103, 512); // manually copy custom to destination buffer
+         return 0;
+      } else if( leaf == 0x104 ) {
+         memcpy(buf, UC2_104, 512); // manually copy custom to destination buffer
+         return 0;
+      } else if( leaf == 0x105 ) {
+         memcpy(buf, UC2_105, 512); // manually copy custom to destination buffer
+         return 0;
+      } else if( leaf == 0x106 ) {
+         memcpy(buf, UC2_106, 512); // manually copy custom to destination buffer
+         return 0;
+      } 
+      return _sceIdStorageReadLeaf_orig(leaf, buf); // passthrough otherwise
+   }  
    
    if( _sceIdStorageReadLeaf != NULL ) {
-	 //HIJACK_FUNCTION(_sceIdStorageReadLeaf, _sceIdStorageReadLeaf_patched, _sceIdStorageReadLeaf);
-	 static FunctionPatchData patch_data;
-	 pspXploitHijackFunction(k_tbl, &patch_data, _sceIdStorageReadLeaf, _sceIdStorageReadLeaf_patched, &_sceIdStorageReadLeaf_orig);
+    //HIJACK_FUNCTION(_sceIdStorageReadLeaf, _sceIdStorageReadLeaf_patched, _sceIdStorageReadLeaf);
+    static FunctionPatchData patch_data;
+    pspXploitHijackFunction(k_tbl, &patch_data, _sceIdStorageReadLeaf, _sceIdStorageReadLeaf_patched, &_sceIdStorageReadLeaf_orig);
    }
    */
    
@@ -1416,23 +1386,24 @@ static u8 UC2_106[]  = {
      if (offset == 0 && key == 0x102) { // obtain buffer where UMD keys are stored in umdman.prx
          umd_buf = buf;
      } 
-	 return _sceIdStorageLookup_orig(key, offset, buf, len); // passthrough
+    return _sceIdStorageLookup_orig(key, offset, buf, len); // passthrough
    }
    
    if( _sceIdStorageLookup != NULL ) {
-	 static FunctionPatchData patch_data;
-	 pspXploitHijackFunction(k_tbl, &patch_data, _sceIdStorageLookup, _sceIdStorageLookup_patched, &_sceIdStorageLookup_orig);
+    static FunctionPatchData patch_data;
+    pspXploitHijackFunction(k_tbl, &patch_data, _sceIdStorageLookup, _sceIdStorageLookup_patched, &_sceIdStorageLookup_orig);
    }
    
     ...
    
    */
+   
    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
    /// patch Umd Manager to allow UMD's to be read in OFW
    u32 addr = pspXploitFindTextAddrByName("sceUmdMan_driver");
    
-   if (addr && _lw(addr + 0x195dc) != 0x20) {
+   if(addr && _lw(addr + 0x195dc) != 0x20) {
       _sw(1, addr + 0x19928);
       _sw(0x20, addr + 0x195dc);
    }
@@ -1440,7 +1411,7 @@ static u8 UC2_106[]  = {
    /// psp model
    k_model = _sceKernelGetModel(); 
    
-   if( k_model == 4 || k_model == 5 ) // PSPGo
+   if(k_model == 4 || k_model == 5) // PSPGo
       return -1;
    
    
@@ -1450,7 +1421,7 @@ static u8 UC2_106[]  = {
    /// baryon
    _sceSysconGetBaryonVersion(&k_baryon);
 
-   if( k_tachyon == 0x00F00000 && k_baryon == 0 ) // PSPemu
+   if(k_tachyon == 0x00F00000 && k_baryon == 0) // PSPemu
       return -1;
    
    
@@ -1534,7 +1505,7 @@ static u8 UC2_106[]  = {
    
    return 0;
 }
-	
+   
 void k_main() {
    int k1 = pspSdkSetK1(0);
    /*int userlevel =*/ pspXploitSetUserLevel(8);
@@ -1597,7 +1568,7 @@ void k_main() {
    /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// 
       
    // _sceUmdCheckMedium = pspXploitFindImportUserRam("sceUmdUser", 0x46ebb729); 
-	
+   
    /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// /// 
    
    

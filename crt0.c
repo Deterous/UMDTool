@@ -92,22 +92,7 @@ void ExtractResource(char *path, char *buf, int size) {
    }
 }
 
-/*void LoadStartModuleBuffer(char *path, char *buf, int size, SceSize args, void *argp) {
-   SceUID mod, out;
-
-   sceIoRemove(path);
-   
-   out = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT, 0777);
-   sceIoWrite(out, buf, size);
-   sceIoClose(out);
-
-   mod = sceKernelLoadModule(path, 0, NULL);
-   mod = sceKernelStartModule(mod, args, argp, NULL, NULL);
-   sceIoRemove(path);
-}*/
-
 int start_thread(SceSize args, void *argp) {
-
    SetupCallbacks();
 
    char *path = (char *)argp;
@@ -140,9 +125,6 @@ int start_thread(SceSize args, void *argp) {
    ExtractResource("resources/icon_video.png", (void *)icon_video_png, icon_video_png_size);
    ExtractResource("resources/icon_audio.png", (void *)icon_audio_png, icon_audio_png_size);
    
-   //ExtractResource("resources/GAME_ICON0.PNG", (void *)GAME_ICON0_PNG, GAME_ICON0_PNG_size); // could repalce those with  vlfGuiAddPictureResource("system_plugin", "tex_default_game_icon.png", ..
-   //ExtractResource("resources/VIDEO_ICON0.PNG", (void *)VIDEO_ICON0_PNG, VIDEO_ICON0_PNG_size); // ..
-   //ExtractResource("resources/AUDIO_ICON0.PNG", (void *)AUDIO_ICON0_PNG, AUDIO_ICON0_PNG_size); // ..
    ExtractResource("resources/UPDATE_ICON0.PNG", (void *)UPDATE_ICON0_PNG, UPDATE_ICON0_PNG_size);
    
    vlfGuiInit(15000, app_main);
