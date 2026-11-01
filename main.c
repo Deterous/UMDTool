@@ -2693,8 +2693,8 @@ int app_main(int argc, char *argv[]) {
 
    //vlfGuiSetBackgroundPlane(0xFF000000); // black as initial background color
     
-   SetTitle(NULL, "tex_bar_umd", "%s", module_info.modname); // without version
-   //SetTitle(NULL, "tex_bar_umd", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // custom UMD icon
+   //SetTitle(NULL, "tex_bar_umd", "%s", module_info.modname); // without version
+   SetTitle(NULL, "tex_bar_umd", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // custom UMD icon
 
    /*************** 24 x 24 ***************************************
      hexagon        "ps3scan_plugin.rco", "tex_infobar_icon"
