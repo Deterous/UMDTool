@@ -765,7 +765,7 @@ void GetContent() {
 void ReadMki() {
    flag_read_mki = INPROGRESS;
   
-   unsigned char *MKI = _sceUmdManSPKGetMKI(); 
+   unsigned char *MKI = _sceUmdManSPKGetMKI(); // cached too it seems
    if( MKI != NULL ) { 
       #ifdef DEBUG
       //sprintf(debugbuffer2, "ERR _sceUmdManSPKGetMKI 0x%08X", ret); 
@@ -1134,7 +1134,7 @@ void Reset() {
   sprintf(debugbuffer3, "reset called"); 
   #endif
   
-  //_sceAtaDriveReset(); // necessary?
+  _sceAtaDriveReset();
   
   memset(k_MKI, 0, sizeof(k_MKI)); // clear array
   memset(k_PFI, 0, sizeof(k_PFI)); // clear array

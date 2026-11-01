@@ -1,5 +1,5 @@
 TARGET = UMDTool
-OBJS = crt0.o main.o kernel.o res/logo_png.o res/tex_bar_umd_custom_png.o res/update_icon0_png.o res/icon_game_png.o res/icon_video_png.o res/icon_audio_png.o
+OBJS = crt0.o main.o kernel.o res/logo_png.o res/tex_bar_umd_png.o res/update_icon0_png.o res/icon_game_png.o res/icon_video_png.o res/icon_audio_png.o
 
 INCDIR = lib
 CFLAGS = -O2 -G0 -Wall -fshort-wchar -fno-pic -Wno-int-conversion -Wno-incompatible-pointer-types

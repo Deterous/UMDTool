@@ -432,11 +432,14 @@ void SetTitle(char *rco, char *name, char *fmt, ...) {
 
    titletext = vlfGuiAddText(0, 0, msg);
    
-   if( rco != NULL && name != NULL ) 
-      titlepicture = vlfGuiAddPictureResource(rco, name, 0, 0);
-   else 
-      titlepicture = vlfGuiAddPictureFile("resources/tex_bar_umd_custom.png", 0, 0); // x,y doesn't matter here
-
+   if( rco != NULL ) 
+      titlepicture = vlfGuiAddPictureResource(rco, name, 0, 0); // x,y doesn't matter here
+   else {
+      char file[256] = "";
+      sprintf(file, "resources/%s.png", name);
+      titlepicture = vlfGuiAddPictureFile(file, 0, 0); // x,y doesn't matter here
+   }
+   
    vlfGuiSetTitleBarEx(titletext, titlepicture, 1, 0, (u32)NULL);
    //vlfGuiSetTitleBar(titletext, titlepicture, 1, 0); // with background
 
@@ -1090,6 +1093,7 @@ void DumpMenu_Test() {
 }
 
 void DumpMenu(int select) {
+   //SetTitle("netplay_plugin", "tex_gameSharing_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // gamesharing icon
    
    /// check multipartition disc and print different menus depending
    char *items_multi[] = { "'Game' Partition Data", // First
@@ -1121,6 +1125,8 @@ void DumpMenu(int select) {
 
       
 void MEDIA(int page, int mode) { // Media Preview
+   //SetTitle("dd_helper.rco", "tex_folder", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // folder icon
+   
    media_page = page;
    media_mode = mode;
    
@@ -1351,6 +1357,8 @@ void MEDIA(int page, int mode) { // Media Preview
 }
 
 void INFO() { // System Information
+   //SetTitle("video_plugin_videotoolbar.rco", "tex_help_bar_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // questionmark icon
+   
    int y = 50, t = 0;
    
    /// Generation
@@ -1470,6 +1478,8 @@ void INFO() { // System Information
 }
 
 void PVD() { // Primary Volume Descriptor
+   //SetTitle("update_plugin.rco", "tex_update_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);
+   
    int y = 30, t = 0;
    char buf[256];
    
@@ -1626,6 +1636,8 @@ void PVD() { // Primary Volume Descriptor
 }
    
 void MKI(int page) { // Media Key Index
+   //SetTitle("system_plugin_fg.rco", "tex_hold", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);
+   
    int y = 0, t = 0, i = 0, j = 0;
  
    mki_page = page;
@@ -1837,6 +1849,8 @@ void MKI(int page) { // Media Key Index
 }
 
 void DKI() { // Device Key Index
+   //SetTitle("system_plugin_fg.rco", "tex_hold", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]);
+   
    int t = 0, i = 0, j = 0;
    
    /***********************************************
@@ -2030,6 +2044,11 @@ void PFI() { // Physical Format Information
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**   Handlers **/
+
+int OnReset() {
+   flag_reset = START;
+   return VLF_EV_RET_NOTHING;
+}
 
 int OnChangeBackground() {
    
@@ -2555,6 +2574,8 @@ int OnErrorExit(int enter) {
 
 
 void MainMenu(int select) {
+   //SetTitle(NULL, "tex_bar_umd", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // custom UMD icon (only necessary here if sub-menus set other)
+   
    if (mode == MENU_MAIN) {
       /// Central Menu
       char *items[] = { "Dump Options",         // MENU_DUMP   (when UMD is read in)
@@ -2672,29 +2693,25 @@ int app_main(int argc, char *argv[]) {
 
    //vlfGuiSetBackgroundPlane(0xFF000000); // black as initial background color
     
-   //SetTitle("ps3scan_plugin.rco", "tex_infobar_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // hexagon
-   //SetTitle("sysconf_plugin", "tex_bar_init_icon", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // Easteregg
-   //SetTitle("dd_helper.rco", "tex_folder", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // folder
-   SetTitle(NULL, NULL, "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // custom UMD icon if NULL
+   SetTitle(NULL, "tex_bar_umd", "%s", module_info.modname); // without version
+   //SetTitle(NULL, "tex_bar_umd", "%s v%i.%02i", module_info.modname, module_info.modversion[1], module_info.modversion[0]); // custom UMD icon
 
    /*************** 24 x 24 ***************************************
      hexagon        "ps3scan_plugin.rco", "tex_infobar_icon"
      egg            "sysconf_plugin", "tex_bar_init_icon"
      usb            "sysconf_plugin", "tex_bar_usb_icon"
-    
      questionmark   "video_plugin_videotoolbar.rco", "tex_help_bar_icon"
      folder         "dd_helper.rco", "tex_folder"
-    
      update         "update_plugin.rco", "tex_update_icon"
      movie          "msvideo_main_plugin.rco", "title_icon"
      music          "music_browser_plugin.rco", "music_tex_bar_music"
-
-     - - - - - - - - - - - - - - - - - -
-     key (unaligned though)     "system_plugin_fg.rco", "tex_hold"
-    
+     photo          "photo_player_plugin.rco", "tex_display_info_photo_icon"
+     bluetooth      "impose_plugin.rco", "tex_bt_mark"    
+     gamesharing    "netplay_plugin.rco", "tex_gameSharing_icon"
    *******************************************************/
 
    vlfGuiAddEventHandler(PSP_CTRL_SELECT, -1, OnChangeBackground, NULL);
+   vlfGuiAddEventHandler(PSP_CTRL_START, -1, OnReset, NULL); // reset drive, spock, umdman etc
 
 
    /// pre-flight checks
@@ -2795,7 +2812,7 @@ int app_main(int argc, char *argv[]) {
                   //sprintf(textbuffer1, "Reading MKI..");
                   flag_read_mki = START;
                }
-               if( flag_read_mki == ERROR ) {
+               if( flag_read_mki == ERROR ) { // can happen with VERY scratched UMD or Dummy 
                   sprintf(textbuffer1, "Error reading MKI");
                   sprintf(textbuffer2, "Re-insert UMD to try again!");
                   sprintf(swapbuffer, "Error reading MKI");
@@ -2808,12 +2825,13 @@ int app_main(int argc, char *argv[]) {
                   //sprintf(textbuffer1, "Reading PFI..");
                   flag_read_pfi = START;
                }
-               if( flag_read_pfi == ERROR ) {
+               if( flag_read_pfi == ERROR ) { // this can happen with bad timing and the UMD was read in before starting UMDTool
                   sprintf(textbuffer1, "Error reading PFI");
                   sprintf(textbuffer2, "Re-insert UMD to try again!");
                   sprintf(swapbuffer, "Error reading PFI");
                   //sceKernelDelayThread(10000);
                   //flag_read_pfi = START; // retry
+                  flag_reset = START; // reset
                }
             
                /// Validate MKI <-> DKI
@@ -3044,6 +3062,7 @@ int app_main(int argc, char *argv[]) {
          if( vlf_text_partition != NULL ) { // as alternative to "logo_part.png"
             //vlfGuiSetText(vlf_text_partition, k_media_format_version ? ( k_first_lba ? "2nd" : "1st") : ""); // "2/2" : "1/2"
             vlfGuiSetText(vlf_text_partition, k_media_format_version ? ( k_first_lba ? "('Media' partition is mounted)" : "('Game' partition is mounted)") : "");
+			//if(icon == NULL) icon = vlfGuiAddPictureResource("rss_browser_plugin.rco", ( k_first_lba ? "music_tex_codec_video" : "music_tex_codec_game"), 200, 50); // or show icon
          }
       }
       if( STATUS_UMD == 2 ) { // when fully read-in

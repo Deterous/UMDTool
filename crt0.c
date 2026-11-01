@@ -24,7 +24,7 @@
 #include <vlf.h>
 
 #include "res/logo_png.h"
-#include "res/tex_bar_umd_custom_png.h"
+#include "res/tex_bar_umd_png.h"
 #include "res/icon_game_png.h"
 #include "res/icon_video_png.h"
 #include "res/icon_audio_png.h"
@@ -119,7 +119,7 @@ int start_thread(SceSize args, void *argp) {
    sceIoMkdir("resources", 0777); // if not there yet
    
    ExtractResource("resources/logo.png", (void *)logo_png, logo_png_size);
-   ExtractResource("resources/tex_bar_umd_custom.png", (void *)tex_bar_umd_custom_png, tex_bar_umd_custom_png_size);
+   ExtractResource("resources/tex_bar_umd.png", (void *)tex_bar_umd_png, tex_bar_umd_png_size);
    
    ExtractResource("resources/icon_game.png", (void *)icon_game_png, icon_game_png_size);
    ExtractResource("resources/icon_video.png", (void *)icon_video_png, icon_video_png_size);
