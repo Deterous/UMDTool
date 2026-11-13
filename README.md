@@ -85,3 +85,4 @@ Copy the ```UMDTool``` folder into your ```/PSP/GAME/``` directory.
 - **crozone** for testing <br>
 - **martepato** for testing <br>
 - **koutsie** for testing <br>
+- **WindedHero** for testing <br>
