@@ -925,12 +925,18 @@ void DumpMenu_Summary() {
 
 void DumpMenu_Mki(int page) {
    int t = 0, x = 480/2, y = 80;
-    
-   char mkitarget[256] = {0};   
-   if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0) {
-      sprintf(mkitarget, "ms0:/%s_%s_MKI.bin", k_pvd_titleid, k_pvd_key); 
-   } else sprintf(mkitarget, "ms0:/MKI.bin"); 
-     
+   
+   summary_status = STATUS_UMD;
+   
+   char mkitarget[1024] = {0};
+   if( flag_sfo == DONE && k_targetname[0] != 0 ) { // SFO info
+      sprintf(mkitarget, "%s%s_MKI.bin", k_targetpath, k_targetname);
+
+   } else if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) { // fallback PVD info
+      sprintf(mkitarget, "%s%s_%s_MKI.bin", k_targetpath, k_pvd_titleid, k_pvd_key);
+
+   } else sprintf(mkitarget, "ms0:/ISO/UMD9660_MKI.bin"); // fallback default
+	  
    if( page == 0 ) {
 	   
       /// File
@@ -980,11 +986,17 @@ void DumpMenu_Mki(int page) {
 void DumpMenu_Pfi(int page) {
    int t = 0, x = 480/2, y = 80;
    
-   char pfitarget[256] = {0};
-   if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) {
-      sprintf(pfitarget, "ms0:/%s_%s_PFI.bin", k_pvd_titleid, k_pvd_key); 
-   } else sprintf(pfitarget, "ms0:/PFI.bin"); 
-     
+   summary_status = STATUS_UMD;
+   
+   char pfitarget[1024] = {0};
+   if( flag_sfo == DONE && k_targetname[0] != 0 ) { // SFO info
+      sprintf(pfitarget, "%s%s_PFI.bin", k_targetpath, k_targetname);
+
+   } else if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) { // fallback PVD info
+      sprintf(pfitarget, "%s%s_%s_PFI.bin", k_targetpath, k_pvd_titleid, k_pvd_key);
+
+   } else sprintf(pfitarget, "ms0:/ISO/UMD9660_PFI.bin"); // fallback default
+	  
    if( page == 0 ) {
 	   
       /// File
@@ -1003,6 +1015,7 @@ void DumpMenu_Pfi(int page) {
       
       SetBottomDialog(1, 1, OnBackToDumpMenu, 1); // Cross + Circle
       
+	  
    } else if ( page == 1 ) {
 	   
       y = 120;
@@ -2935,12 +2948,16 @@ int app_main(int argc, char *argv[]) {
                }
             
           
-               /// Process - refresh Summary Page (in case user got there before SFO or even PVD was read in) aka STATUS_UMD != 2
-               if( STATUS_UMD == 2 && mode == MENU_DUMP_SUMMARY ) {
+               /// Process - refresh Summary Page(s) (in case user got there before SFO or even PVD was read in) aka STATUS_UMD != 2
+               if( STATUS_UMD == 2 && (mode == MENU_DUMP_SUMMARY || mode == MENU_DUMP_MKI || mode == MENU_DUMP_PFI) ) {
                   if( summary_status == 1 ) { // TODO what if the user even started dumping already?!
                     ResetScreen();
                     vlfGuiCancelBottomDialog();
-                    DumpMenu_Check();
+                    switch( mode ) {
+						case MENU_DUMP_SUMMARY: DumpMenu_Check(); break;
+						case MENU_DUMP_MKI: DumpMenu_Mki(0); break;
+						case MENU_DUMP_PFI: DumpMenu_Pfi(0); break;
+					}
                   }
                }         
                  

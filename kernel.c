@@ -806,11 +806,18 @@ void ReadMki() {
 void DumpMki() {
    flag_dump_mki = INPROGRESS;
     
+   k_tbl->KernelIOMkdir("ms0:/ISO", 0777); // if not there yet
+   k_tbl->KernelIOMkdir("ms0:/ISO/VIDEO", 0777); // if not there yet
+  
    if( flag_read_mki == DONE ) {
-      char mkitarget[256] = {0};
-      if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0) {
-        sprintf(mkitarget, "ms0:/%s_%s_MKI.bin", k_pvd_titleid, k_pvd_key);
-      } else sprintf(mkitarget, "ms0:/MKI.bin"); 
+      char mkitarget[1024] = {0};
+      if( flag_sfo == DONE && k_targetname[0] != 0 ) { // SFO info
+         sprintf(mkitarget, "%s%s_MKI.bin", k_targetpath, k_targetname);
+		
+      } else if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) { // fallback PVD info
+         sprintf(mkitarget, "%s%s_%s_MKI.bin", k_targetpath, k_pvd_titleid, k_pvd_key);
+		
+      } else sprintf(mkitarget, "ms0:/ISO/UMD9660_MKI.bin"); // fallback default
     
       SceUID fd = k_tbl->KernelIOOpen(mkitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
       if (fd >= 0) {
@@ -847,13 +854,19 @@ void ReadPfi() {
 
 void DumpPfi() {
    flag_dump_pfi = INPROGRESS;
+   
+   k_tbl->KernelIOMkdir("ms0:/ISO", 0777); // if not there yet
+   k_tbl->KernelIOMkdir("ms0:/ISO/VIDEO", 0777); // if not there yet
   
    if( flag_read_pfi == DONE ) {
-    
-      char pfitarget[256] = {0};
-      if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) {
-         sprintf(pfitarget, "ms0:/%s_%s_PFI.bin", k_pvd_titleid, k_pvd_key);
-      } else sprintf(pfitarget, "ms0:/PFI.bin"); 
+      char pfitarget[1024] = {0};
+      if( flag_sfo == DONE && k_targetname[0] != 0 ) { // SFO info
+         sprintf(pfitarget, "%s%s_PFI.bin", k_targetpath, k_targetname);
+		
+      } else if( flag_read_pvd == DONE && k_pvd_titleid[0] != 0 ) { // fallback PVD info
+         sprintf(pfitarget, "%s%s_%s_PFI.bin", k_targetpath, k_pvd_titleid, k_pvd_key);
+		 
+      } else sprintf(pfitarget, "ms0:/ISO/UMD9660_PFI.bin"); // fallback default
       
       
       SceUID fd = k_tbl->KernelIOOpen(pfitarget, PSP_O_CREAT | PSP_O_WRONLY, 0777);
@@ -1155,6 +1168,9 @@ void Reset() {
   
   k_discInfo.uiMediaType = 0;
   k_discInfo.uiRegionId = 0;
+  
+  sprintf(k_targetpath, "ms0:/ISO/");
+  sprintf(k_targetname, "UMD9660");
   
   k_sectors_dumped = 0;
   k_sectors = k_first_lba = k_layer0 = k_layer1 = k_media_format_version = k_sectors_vol0 = k_sectors_vol1 = k_crc32 = -1;
