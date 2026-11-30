@@ -1416,7 +1416,10 @@ void WriteRedumpLog() {
    sceRtcGetCurrentClockLocalTime(&time);
    int firmware = sceKernelDevkitVersion();
    
-   u32 pfi_sectors = SwapEndian32(*(unsigned int*)&k_PFI[0x08]) + 1 - SwapEndian32(*(unsigned int*)&k_PFI[0x04]);
+   int pfi_start = SwapEndian32(*(unsigned int*)&k_PFI[0x04]);
+   int pfi_end = (int)(SwapEndian32(*(unsigned int*)&k_PFI[0x08]) << 8) >> 8;
+   int pfi_l0end = SwapEndian32(*(unsigned int*)&k_PFI[0x0C]);
+   int pfi_sectors = pfi_l0end ? 2 * pfi_l0end + pfi_end + 3 - pfi_start : pfi_end + 1 - pfi_start;
    
    int len = 0;
    len += sprintf(text + len, "%s v%i.%02i\r\n", module_info.modname, module_info.modversion[1], module_info.modversion[0]);
