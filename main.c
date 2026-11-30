@@ -1416,9 +1416,14 @@ void WriteRedumpLog() {
    sceRtcGetCurrentClockLocalTime(&time);
    int firmware = sceKernelDevkitVersion();
    
+   u32 pfi_sectors = SwapEndian32(*(unsigned int*)&k_PFI[0x08]) + 1 - SwapEndian32(*(unsigned int*)&k_PFI[0x04]);
+   
    int len = 0;
    len += sprintf(text + len, "%s v%i.%02i\r\n", module_info.modname, module_info.modversion[1], module_info.modversion[0]);
    len += sprintf(text + len, "Date: %04i-%02i-%02i %02i:%02i:%02i\r\n", time.year, time.month, time.day, time.hour, time.minute, time.second);
+   len += sprintf(text + len, "File: %s\r\n", k_target);
+   len += sprintf(text + len, "Dump size: %llu bytes\r\n", (unsigned long long)k_sectors_dumped * 0x800);
+   len += sprintf(text + len, "PFI size: %llu bytes\r\n", (unsigned long long)pfi_sectors * 0x800);
    len += sprintf(text + len, "Dump CRC32: %08X\r\n", k_crc32);
    len += sprintf(text + len, "PSP Model: %s%ig\r\n", k_model < 10 ? "0" : "", k_model + 1);
    len += sprintf(text + len, "Region: %s\r\n", GetPspRegionName(k_region_psp));
