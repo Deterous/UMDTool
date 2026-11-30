@@ -55,7 +55,6 @@ extern char k_pvd[], k_pvd_date[], k_pvd_datetime[], k_pvd_titleid[], k_pvd_key[
 extern unsigned k_crc32;
 
 #define DUMP_FULL (dump_redump && k_media_format_version)
-#define PART1_UNTRIMMED (k_media_format_version && k_first_lba == 0)
 #define DUMP_SUFFIX (DUMP_FULL ? "" : (k_media_format_version ? (k_first_lba ? "_vol1" : "_vol0") : ""))
 
 int selitem, STATUS_UMD = 0, STATUS_MST = 0, CONTENT = 0;
@@ -723,7 +722,7 @@ void DumpMenu_Check() {
    GenerateTarget(); // sets "k_targetpath" & "k_targetname" depending on media type, SFO, PVD..
    
    u64 filesize = (DUMP_FULL ? k_sectors : (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors )) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)
-   if( !DUMP_FULL && !PART1_UNTRIMMED && *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
+   if( !DUMP_FULL && *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
    u64 freespace = GetFreeMemoryStickSize(); // bytes
 
    char targetfile[512] = "";
@@ -850,7 +849,7 @@ void DumpMenu_Summary() {
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
    
    u64 filesize = (DUMP_FULL ? k_sectors : (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors )) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)
-   if( !DUMP_FULL && !PART1_UNTRIMMED && *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
+   if( !DUMP_FULL && *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < filesize ) filesize = *(int*)&k_pvd[0x50] * 0x800; // actually use PVD size if available and smaller
    vlf_texts[++t] = (VlfText)vlfGuiAddTextF(480/2, y+=22, "%s", PrintHumanReadable(filesize));
    vlfGuiSetTextFontSize(vlf_texts[t], TEXTSIZE_SMALL);
    vlfGuiSetTextAlignment(vlf_texts[t], VLF_ALIGNMENT_CENTER);
@@ -1426,7 +1425,8 @@ void WriteRedumpLog() {
    len += sprintf(text + len, "Date: %04i-%02i-%02i %02i:%02i:%02i\r\n", time.year, time.month, time.day, time.hour, time.minute, time.second);
    len += sprintf(text + len, "File: %s\r\n", k_target);
    len += sprintf(text + len, "Dump size: %llu bytes\r\n", (unsigned long long)k_sectors_dumped * 0x800);
-   len += sprintf(text + len, "PFI size: %llu bytes\r\n", (unsigned long long)pfi_sectors * 0x800);
+   if( k_sectors_dumped != pfi_sectors )
+      len += sprintf(text + len, "WARNING: Dump does not match the PFI size of %llu bytes\r\n", (unsigned long long)pfi_sectors * 0x800);
    len += sprintf(text + len, "Dump CRC32: %08X\r\n", k_crc32);
    len += sprintf(text + len, "PSP Model: %s%ig\r\n", k_model < 10 ? "0" : "", k_model + 1);
    len += sprintf(text + len, "Region: %s\r\n", GetPspRegionName(k_region_psp));
@@ -2969,7 +2969,7 @@ int app_main(int argc, char *argv[]) {
                       //sprintf(textbuffer2, "%s", k_pvd_key);
                       if( datasize == 0 ) { // calc only once
                         datasize = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors ) * 0x800; // bytes     // (we do not use size from PVD here because of special cases like UMDT-99813)
-                        if( !PART1_UNTRIMMED && *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < datasize ) // actually use PVD size if available and smaller
+                        if( *(int*)&k_pvd[0] == 0x30444301 && *(int*)&k_pvd[0x50] * 0x800 < datasize ) // actually use PVD size if available and smaller
                            datasize = *(int*)&k_pvd[0x50] * 0x800; 
                       }
                       sprintf(textbuffer2, "%s  –  %s", k_pvd_date, PrintHumanReadable(datasize)); // overwrites "Media, Region"
@@ -3048,7 +3048,7 @@ int app_main(int argc, char *argv[]) {
                if( mode == MENU_DUMP_PROGRESS ) {
                   if( flag_dump_umd == INPROGRESS ) { // dumping in progress - calc stuff
                      int percent = ((100 * k_sectors_dumped) / (DUMP_FULL ? k_sectors : (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors)));
-                     if( !DUMP_FULL && !PART1_UNTRIMMED && *(int*)&k_pvd[0] == 0x30444301 ) // actually use PVD size if available
+                     if( !DUMP_FULL && *(int*)&k_pvd[0] == 0x30444301 ) // actually use PVD size if available
                         percent = ((100 * k_sectors_dumped) / *(int*)&k_pvd[0x50]); 
                      if(vlf_progresstext != NULL) { //                       
                         //vlfGuiSetTextF(vlf_progresstext, "Dumping sector %X of %X...", k_sectors_dumped, (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors));

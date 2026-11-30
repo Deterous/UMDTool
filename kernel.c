@@ -964,7 +964,7 @@ void DumpDisc() {
   #ifdef DEBUG
   //sprintf(debugbuffer1, "ENDSECTOR = 0x%X", ENDSECTOR);
   #endif
-  if( !(k_media_format_version && k_first_lba == 0) && PVD_SIZE > 0 && *(int*)&k_pvd[0] == 0x30444301) { // check valid PVD (also so that UMDT-99813 dumping still works - because its NOT adjusted)
+  if( full_stage != 1 && PVD_SIZE > 0 && *(int*)&k_pvd[0] == 0x30444301) { // check valid PVD (also so that UMDT-99813 dumping still works - because its NOT adjusted)
     int SIZE = (k_media_format_version ? (k_first_lba ? k_sectors_vol1 : k_sectors_vol0) : k_sectors);
     #ifdef DEBUG
     //sprintf(debugbuffer2, "PVD_SIZE = 0x%08X     SIZE = 0x%08X", PVD_SIZE, SIZE); 
