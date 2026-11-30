@@ -1419,10 +1419,10 @@ void WriteRedumpLog() {
    int len = 0;
    len += sprintf(text + len, "%s v%i.%02i\r\n", module_info.modname, module_info.modversion[1], module_info.modversion[0]);
    len += sprintf(text + len, "Date: %04i-%02i-%02i %02i:%02i:%02i\r\n", time.year, time.month, time.day, time.hour, time.minute, time.second);
-   len += sprintf(text + len, "Dump CRC32: %08X\r\n\r\n", k_crc32);
+   len += sprintf(text + len, "Dump CRC32: %08X\r\n", k_crc32);
    len += sprintf(text + len, "PSP Model: %s%ig\r\n", k_model < 10 ? "0" : "", k_model + 1);
    len += sprintf(text + len, "Region: %s\r\n", GetPspRegionName(k_region_psp));
-   len += sprintf(text + len, "Firmware: %i.%i%i\r\n\r\n", (firmware & 0xFF000000) >> 24, (firmware & 0x00FF0000) >> 16, (firmware & 0x0000FF00) >> 8);
+   len += sprintf(text + len, "Firmware: %i.%i%i\r\n", (firmware & 0xFF000000) >> 24, (firmware & 0x00FF0000) >> 16, (firmware & 0x0000FF00) >> 8);
    len += sprintf(text + len, "Drive Firmware: %s\r\n", k_umdfw);
    len += sprintf(text + len, "Spock: %c%c%c%c\r\n", k_spock[3], k_spock[2], k_spock[1], k_spock[0]);
    
@@ -3177,7 +3177,7 @@ int app_main(int argc, char *argv[]) {
          char *dumpmenu[] = { "* Dump the discs data in ISO format to the memory stick", // Single partition Disc
                               "* Contains the Game / Update files. Dumping to ISO format", // MultiDisc - First Partition
                               "* Contains the Movie / Audio files. Dumping to ISO format", // MultiDisc - Second Partition
-                              "* Dump the full disc as one ISO, plus MKI and PFI to binary files", // Redump Dump
+                              "* Dump the full disc as one ISO, plus PFI, MKI, and logs", // Redump Dump
                               "* Dump the discs region identification index to binary file", // MKI
                               "* Dump info related to the discs physical format to binary file", // PFI
                               "* Display Spock related session information" }; // Spock 4/5
